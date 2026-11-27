@@ -1,0 +1,411 @@
+/* =============================================
+   PAGE DE CONNEXION – variante .auth-layout--login
+   ---------------------------------------------
+   Chargée uniquement par public/security/login.html.twig. Les autres pages de
+   compte gardent le style de public/css/main-style.css : chaque règle est donc
+   préfixée par .auth-layout--login.
+
+   Servie par AssetMapper (et non depuis public/css) pour que les url() des
+   polices soient réécrites vers leurs fichiers versionnés.
+   ============================================= */
+
+/* Outfit, hébergée localement : aucune requête vers Google Fonts, donc aucune
+   adresse IP de visiteur transmise à un tiers. Police variable : un seul
+   fichier couvre les graisses 400 à 800. Licence : fonts/outfit/OFL.txt. */
+@font-face {
+    font-family: 'Outfit';
+    font-style: normal;
+    font-display: swap;
+    font-weight: 100 900;
+    src: url('../fonts/outfit/outfit-latin-wght-normal.woff2') format('woff2-variations'),
+         url('../fonts/outfit/outfit-latin-wght-normal.woff2') format('woff2');
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+/* Caractères accentués hors latin de base (ł, ő, ș…) : téléchargé seulement
+   si la page en affiche, par exemple dans une adresse e-mail. */
+@font-face {
+    font-family: 'Outfit';
+    font-style: normal;
+    font-display: swap;
+    font-weight: 100 900;
+    src: url('../fonts/outfit/outfit-latin-ext-wght-normal.woff2') format('woff2-variations'),
+         url('../fonts/outfit/outfit-latin-ext-wght-normal.woff2') format('woff2');
+    unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+/* Cette feuille n'est chargée que sur la connexion : `body` ne concerne
+   donc que cette page (y compris le lien d'évitement, hors du layout). */
+body {
+    font-family: 'Outfit', system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
+}
+
+.auth-layout--login {
+    --login-navy: #1E2B4D;
+    --login-ink: #16213D;
+    --login-muted: #5B6478;
+    --login-brand-muted: #C9D3E8;
+    --login-accent: #0F766E;
+    --login-accent-hover: #0B5A54;
+    --login-border: #8A94A6;
+    /* Anneau de focus : clair sur le bleu nuit, sarcelle sur le blanc —
+       #99E0D3 sur blanc n'atteindrait que 1,5:1, sous le seuil de 3:1. */
+    --login-focus-on-dark: #99E0D3;
+    --login-focus-on-light: #0F766E;
+
+    flex-direction: row;
+    flex-wrap: wrap;
+    min-height: 100vh;
+    font-family: 'Outfit', system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
+}
+
+
+/* ---------- Focus visible ---------- */
+
+.auth-layout--login :focus-visible {
+    outline: 3px solid var(--login-focus-on-light);
+    outline-offset: 2px;
+    border-radius: 4px;
+}
+
+.auth-layout--login .auth-brand :focus-visible {
+    outline-color: var(--login-focus-on-dark);
+}
+
+
+/* ---------- Panneau de marque ---------- */
+
+.auth-layout--login .auth-brand {
+    flex: 1 1 420px;
+    max-width: none;
+    display: grid;
+    grid-template-rows: 56px 1fr 56px;
+    gap: 0;
+    padding: 56px 64px;
+    background-color: var(--login-navy);
+    color: #fff;
+}
+
+/* Le logo et le texte deviennent directement les lignes 1 et 2 de la grille */
+.auth-layout--login .auth-brand-body {
+    display: contents;
+}
+
+.auth-layout--login .auth-brand-logo {
+    grid-row: 1;
+    align-self: center;
+    justify-self: start;
+    gap: 14px;
+    font-size: 24px;
+    font-weight: 800;
+    letter-spacing: .06em;
+}
+
+.auth-layout--login .auth-brand-logo img {
+    width: 44px;
+    height: 44px;
+}
+
+.auth-layout--login .auth-brand-text {
+    grid-row: 2;
+    align-self: center;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    max-width: 440px;
+}
+
+.auth-layout--login .auth-brand-tagline {
+    max-width: none;
+    font-size: 40px;
+    font-weight: 700;
+    line-height: 1.1;
+}
+
+.auth-layout--login .auth-brand-subtitle {
+    max-width: none;
+    font-size: 18px;
+    line-height: 1.5;
+    color: var(--login-brand-muted);
+}
+
+
+/* ---------- Colonne du formulaire ---------- */
+
+.auth-layout--login .auth-panel {
+    flex: 1.4 1 480px;
+    background-color: #fff;
+    color: var(--login-ink);
+}
+
+.auth-layout--login .auth-main {
+    padding: 48px 24px;
+}
+
+.auth-layout--login .auth-main-inner {
+    max-width: 400px;
+}
+
+.auth-layout--login .login-stack,
+.auth-layout--login .login-form {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+}
+
+.auth-layout--login .login-title {
+    margin: 0;
+    font-size: 36px;
+    font-weight: 700;
+    line-height: 1.15;
+    color: var(--login-ink);
+    text-align: left;
+}
+
+.auth-layout--login .login-subtitle {
+    margin: 8px 0 0;
+    font-size: 17px;
+    color: var(--login-muted);
+}
+
+/* Erreur de connexion : alerte Bootstrap (texte #58151c sur #f8d7da, ≈ 11:1) */
+.auth-layout--login .login-error {
+    margin: 0;
+    padding: 14px 16px;
+    border-radius: 10px;
+    font-size: 16px;
+    text-align: left;
+}
+
+/* Lien « Renvoyer l'email » du compte non vérifié, dans le message d'erreur */
+.auth-layout--login .login-error a {
+    color: inherit;
+    font-weight: 600;
+    text-decoration: underline;
+}
+
+.auth-layout--login .login-label {
+    display: block;
+    margin: 0 0 8px;
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--login-ink);
+}
+
+.auth-layout--login .login-label-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 4px 16px;
+    margin-bottom: 8px;
+}
+
+.auth-layout--login .login-label-row .login-label {
+    margin: 0;
+}
+
+.auth-layout--login .login-label-row .login-link {
+    font-size: 15px;
+}
+
+.auth-layout--login .login-input {
+    height: 48px;
+    padding: 0 14px;
+    border: 1.5px solid var(--login-border);
+    border-radius: 10px;
+    font-size: 16px;
+    color: var(--login-ink);
+    background-color: #fff;
+}
+
+/* Un champ texte reçoit :focus-visible même au clic : on remplace l'ombre
+   bleue de Bootstrap par le même anneau que le reste de la page. */
+.auth-layout--login .login-input:focus {
+    border-color: var(--login-accent);
+    box-shadow: none;
+    outline: 3px solid var(--login-focus-on-light);
+    outline-offset: 2px;
+}
+
+
+/* ---------- Bouton œil ---------- */
+
+.auth-layout--login .password-wrapper .login-input {
+    padding-right: 52px;             /* le texte ne passe pas sous le bouton */
+}
+
+.auth-layout--login .password-toggle {
+    right: 2px;
+    width: 44px;
+    height: 44px;
+    border-radius: 8px;
+    color: var(--login-muted);
+}
+
+.auth-layout--login .password-toggle svg {
+    width: 22px;
+    height: 22px;
+}
+
+.auth-layout--login .password-toggle:hover {
+    color: var(--login-ink);
+    background-color: rgba(22, 33, 61, .06);
+}
+
+.auth-layout--login .password-toggle:focus-visible {
+    outline: 3px solid var(--login-focus-on-light);
+    outline-offset: 2px;
+}
+
+
+/* ---------- Rester connecté ---------- */
+
+/* Le label entier est cliquable, sur 44px de haut au minimum */
+.auth-layout--login .login-remember {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    align-self: flex-start;
+    min-height: 44px;
+    margin: -10px 0;                 /* l'espacement visible reste de 24px */
+    font-size: 16px;
+    cursor: pointer;
+}
+
+.auth-layout--login .login-remember input {
+    width: 20px;
+    height: 20px;
+    margin: 0;
+    accent-color: var(--login-accent);
+    cursor: pointer;
+}
+
+
+/* ---------- Bouton principal ---------- */
+
+.auth-layout--login .login-button {
+    width: 100%;
+    height: 52px;
+    border: 0;
+    border-radius: 10px;
+    background-color: var(--login-accent);
+    color: #fff;
+    font-size: 17px;
+    font-weight: 600;
+    transition: background-color .15s ease;
+}
+
+.auth-layout--login .login-button:hover {
+    background-color: var(--login-accent-hover);
+}
+
+
+/* ---------- Liens ---------- */
+
+.auth-layout--login .login-link {
+    color: var(--login-accent);
+    text-decoration: none;
+}
+
+.auth-layout--login .login-link:hover {
+    color: var(--login-accent-hover);
+    text-decoration: underline;
+}
+
+.auth-layout--login .login-link--strong {
+    font-weight: 600;
+}
+
+.auth-layout--login .login-signup {
+    margin: 0;
+    font-size: 16px;
+    color: var(--login-muted);
+}
+
+
+/* ---------- Pied de page ---------- */
+
+.auth-layout--login .auth-footer {
+    padding: 24px;
+    font-size: 14px;
+    color: var(--login-muted);
+}
+
+.auth-layout--login .auth-footer-links {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px 24px;
+}
+
+/* Les « · » des autres pages sont remplacés par l'espacement */
+.auth-layout--login .auth-footer-sep {
+    display: none;
+}
+
+/* « licence MIT » est un lien au milieu d'une phrase : souligné, pour ne pas
+   être distingué par la seule couleur. */
+.auth-layout--login .auth-footer a {
+    color: var(--login-accent);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+.auth-layout--login .auth-footer a:hover {
+    color: var(--login-accent-hover);
+}
+
+
+/* ---------- Tablette et téléphone ---------- */
+
+/* 900px = 420 + 480 : sous cette largeur les colonnes ne tiennent plus côte à
+   côte. On empile explicitement, panneau bleu au-dessus. */
+@media (max-width: 899.98px) {
+    .auth-layout--login {
+        flex-direction: column;
+        flex-wrap: nowrap;
+    }
+
+    .auth-layout--login .auth-brand {
+        flex: none;
+        grid-template-rows: auto auto;
+        row-gap: 24px;
+        padding: 32px 24px;
+    }
+
+    .auth-layout--login .auth-brand-logo {
+        font-size: 22px;
+    }
+
+    .auth-layout--login .auth-brand-logo img {
+        width: 40px;
+        height: 40px;
+    }
+
+    .auth-layout--login .auth-brand-text {
+        gap: 12px;
+    }
+
+    .auth-layout--login .auth-brand-tagline {
+        font-size: 28px;
+    }
+
+    .auth-layout--login .auth-brand-subtitle {
+        font-size: 17px;
+    }
+
+    .auth-layout--login .auth-panel {
+        flex: 1 0 auto;
+    }
+
+    .auth-layout--login .auth-main {
+        padding: 32px 24px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .auth-layout--login .login-button {
+        transition: none;
+    }
+}

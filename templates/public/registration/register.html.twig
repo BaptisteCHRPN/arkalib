@@ -1,6 +1,6 @@
-{% extends 'base.html.twig' %}
+{% extends 'auth_base.html.twig' %}
 
-{% block title %}Register
+{% block title %}Inscription
 {% endblock %}
 
 {% block body %}
@@ -44,23 +44,35 @@
             }) }}
 			</div>
 
-			{# Checkbox #}
-			<div class="form-check">
-				{{ form_widget(registrationForm.agreeTerms, {
-                    'attr': {
-                        'class': 'form-check-input'
-                    }
-                }) }}
-				<label class="form-check-label" for="{{ registrationForm.agreeTerms.vars.id }}">
-					<a href="#" data-bs-toggle="modal" data-bs-target="#cguModal">
-						Conditions d'utilisation
-					</a>
-				</label>
-			</div>
+			{# Case des CGU : le champ n'existe qu'avec la vitrine
+			   (PUBLIC_SHOWCASE_ENABLED), voir RegistrationFormType #}
+			{% if registrationForm.agreeTerms is defined %}
+				<div class="form-check">
+					{{ form_widget(registrationForm.agreeTerms, {
+	                    'attr': {
+	                        'class': 'form-check-input'
+	                    }
+	                }) }}
+					<label class="form-check-label" for="{{ registrationForm.agreeTerms.vars.id }}">
+						<a href="#" data-bs-toggle="modal" data-bs-target="#cguModal">
+							Conditions d'utilisation
+						</a>
+					</label>
+				</div>
+			{% endif %}
 
 			<button type="submit" class="w-100 btn btn-primary login-button">S'inscrire</button>
 			{{ form_end(registrationForm) }}
+
+			<hr>
+
+			<div class="text-center">
+				<p class="mb-0">Déjà un compte ?
+					<a href="{{ path('app_login') }}" class="login-link">Se connecter</a>
+				</p>
+			</div>
 		</div>
+		{% if registrationForm.agreeTerms is defined %}
 		{# Modale CGU #}
 		<div class="modal fade" id="cguModal" tabindex="-1" aria-labelledby="cguModalLabel" aria-hidden="true">
 			<div class="modal-dialog modal-lg modal-dialog-scrollable">
@@ -78,4 +90,5 @@
 				</div>
 			</div>
 		</div>
+		{% endif %}
 	{% endblock %}

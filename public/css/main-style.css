@@ -391,6 +391,163 @@ body.loading * {
     text-decoration: none;
 }
 
+
+/* =============================================
+   PAGES DE COMPTE – Écran partagé (auth_base.html.twig)
+   ============================================= */
+
+.auth-layout {
+    display: flex;
+    min-height: 100vh;
+}
+
+/* Panneau de marque */
+.auth-brand {
+    flex: 0 0 42%;
+    max-width: 600px;
+    display: flex;
+    flex-direction: column;
+    gap: 2rem;
+    padding: 2.5rem 3rem;
+    background-color: var(--ark-secondary);
+    color: #fff;
+}
+
+/* Logo + nom puis slogan, centrés dans la hauteur du panneau */
+.auth-brand-body {
+    margin-block: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 2.5rem;
+}
+
+/* Élément principal du panneau : plus grand et plus gras que le slogan */
+.auth-brand-logo {
+    display: inline-flex;
+    align-items: center;
+    gap: 1.25rem;
+    align-self: flex-start;
+    color: #fff;
+    font-size: 3.5rem;
+    font-weight: 800;
+    line-height: 1;
+    letter-spacing: .03em;
+    text-decoration: none;
+}
+
+.auth-brand-logo img {
+    width: 96px;
+    height: 96px;
+}
+
+.auth-brand-logo:hover,
+.auth-brand-logo:focus-visible {
+    color: #fff;
+    text-decoration: none;
+}
+
+.auth-brand-text {
+    display: flex;
+    flex-direction: column;
+    gap: .75rem;
+}
+
+.auth-brand-tagline {
+    max-width: 24ch;
+    margin: 0;
+    font-size: 1.5rem;
+    font-weight: 600;
+    line-height: 1.3;
+}
+
+.auth-brand-subtitle {
+    max-width: 38ch;
+    margin: 0;
+    font-size: 1.05rem;
+    color: rgba(255, 255, 255, .75);
+}
+
+/* Colonne du formulaire */
+.auth-panel {
+    flex: 1 1 auto;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    background-color: #f8f9fa;
+}
+
+.auth-panel-top {
+    padding: 1rem 1.5rem 0;
+    text-align: right;
+}
+
+.auth-main {
+    flex: 1 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 2rem 1rem;
+}
+
+.auth-main-inner {
+    width: 100%;
+    max-width: 440px;
+}
+
+/* La carte n'occupe plus tout l'écran : c'est .auth-main qui centre */
+.auth-layout .login-container {
+    min-height: 0;
+    background-color: transparent;
+}
+
+.auth-layout .login-card {
+    max-width: none;
+}
+
+.auth-layout .login-title {
+    font-size: 1.75rem;
+    color: var(--ark-secondary);
+    margin-bottom: 1.5rem;
+}
+
+.auth-footer {
+    padding: 1rem 1.5rem 1.5rem;
+    text-align: center;
+    font-size: .875rem;
+    color: var(--ark-text-muted);
+}
+
+.auth-footer a {
+    color: var(--ark-secondary);
+}
+
+/* Tablette et téléphone : le panneau devient un bandeau */
+@media (max-width: 991.98px) {
+    .auth-layout {
+        flex-direction: column;
+    }
+
+    .auth-brand {
+        flex: none;
+        max-width: none;
+        padding: 1rem 1.5rem;
+    }
+
+    .auth-brand-logo {
+        gap: .75rem;
+        font-size: 1.75rem;
+    }
+
+    .auth-brand-logo img {
+        width: 44px;
+        height: 44px;
+    }
+
+    .auth-brand-text {
+        display: none;
+    }
+}
+
 .login-link:hover,
 .login-link:focus-visible {
     text-decoration: underline;

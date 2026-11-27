@@ -13,6 +13,11 @@ parameters:
     transaction_file: '%kernel.project_dir%/uploads/transaction_attachments'
     mailer_from_address: '%env(MAILER_FROM_ADDRESS)%'
     mailer_from_name: '%env(MAILER_FROM_NAME)%'
+    # Valeur de repli si la variable manque à l'environnement (voir .env).
+    # Sans elle, une condition de routage `env('bool:PUBLIC_SHOWCASE_ENABLED')`
+    # lèverait une erreur 500 au lieu d'une 404.
+    env(PUBLIC_SHOWCASE_ENABLED): '0'
+    public_showcase_enabled: '%env(bool:PUBLIC_SHOWCASE_ENABLED)%'
     
 services:
     # default configuration for services in *this* file

@@ -50,9 +50,11 @@
 						<a href="{{ path('app_home') }}" class="btn btn-primary fs-5 px-4">
 							Retour à l'accueil
 						</a>
-						<a href="{{ path('app_contact') }}" class="btn btn-outline-primary fs-5 px-4">
-							Nous contacter
-						</a>
+						{% if public_showcase_enabled %}
+							<a href="{{ path('app_contact') }}" class="btn btn-outline-primary fs-5 px-4">
+								Nous contacter
+							</a>
+						{% endif %}
 					</div>
 				</div>
 				<div class="col-md-6 d-flex justify-content-center">

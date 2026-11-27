@@ -1,11 +1,26 @@
-{% extends 'base.html.twig' %}
+{% extends 'auth_base.html.twig' %}
 
-{% block title %}E-mail de réinitialisation du mot de passe envoyé{% endblock %}
+{% block title %}E-mail de réinitialisation envoyé{% endblock %}
 
 {% block body %}
-    <p>
-        Si un compte correspondant à votre adresse e-mail existe, un e-mail contenant un lien que vous pouvez utiliser pour réinitialiser votre mot de passe vient d'être envoyé.
-        Ce lien expirera dans {{ resetToken.expirationMessageKey|trans(resetToken.expirationMessageData, 'ResetPasswordBundle') }}.
-    </p>
-    <p>Si vous ne recevez pas d'e-mail, veuillez vérifier votre dossier spam ou <a href="{{ path('app_forgot_password_request') }}">réessayez</a>.</p>
+	<div class="login-container">
+		<div class="login-card">
+			<h1 class="login-title">Vérifiez vos e-mails</h1>
+
+			<p class="text-center mb-4">
+				Si un compte correspond à votre adresse e-mail, vous allez recevoir un lien pour réinitialiser votre mot de passe.
+				Ce lien expirera dans {{ resetToken.expirationMessageKey|trans(resetToken.expirationMessageData, 'ResetPasswordBundle') }}.
+			</p>
+
+			<p class="text-center text-muted mb-4" style="font-size: 0.875rem;">
+				Pensez à vérifier vos dossiers spam ou indésirables si vous ne trouvez pas l'e-mail.
+			</p>
+
+			<hr>
+
+			<div class="text-center">
+				<a href="{{ path('app_forgot_password_request') }}" class="login-link">Je n'ai rien reçu, réessayer</a>
+			</div>
+		</div>
+	</div>
 {% endblock %}

@@ -37,8 +37,12 @@
                     <h2 class="h4 card-title mb-3 title-blue">3. Accès et utilisation de l’application</h2>
                     <p>
                         L’accès à Arkalib est réservé aux membres des associations inscrites.
-                        L’utilisation de l’application est soumise à l’acceptation des présentes mentions légales et des
-                        <a href="{{ path('app_cgu') }}">Conditions Générales d’Utilisation</a>.
+                        {% if public_showcase_enabled %}
+                            L’utilisation de l’application est soumise à l’acceptation des présentes mentions légales et des
+                            <a href="{{ path('app_cgu') }}">Conditions Générales d’Utilisation</a>.
+                        {% else %}
+                            L’utilisation de l’application est soumise à l’acceptation des présentes mentions légales.
+                        {% endif %}
                     </p>
                 </div>
             </div>

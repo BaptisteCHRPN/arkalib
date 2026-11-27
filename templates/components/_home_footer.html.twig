@@ -1,32 +1,36 @@
 <footer class="py-3 home_footer bg-secondary" role="contentinfo">
     <nav aria-label="Navigation du pied de page">
         <ul class="nav justify-content-center pb-3 mb-3">
-            <li class="nav-item">
-                <a href="{{ path('app_home') }}" class="nav-link px-2 text-body-primary">Accueil</a>
-            </li>
+            {% if public_showcase_enabled %}
+                <li class="nav-item">
+                    <a href="{{ path('app_home') }}" class="nav-link px-2 text-body-primary">Accueil</a>
+                </li>
+            {% endif %}
             <li class="nav-item">
                 <a href="{{ path('app_legals') }}" class="nav-link px-2 text-body-primary">Mentions légales</a>
             </li>
-            <li class="nav-item">
-                <a href="{{ path('app_cgv') }}" class="nav-link px-2 text-body-primary">Conditions générales de vente</a>
-            </li>
-            <li class="nav-item">
-                <a href="{{ path('app_cgu') }}" class="nav-link px-2 text-body-primary">Conditions générales d'utilisation</a>
-            </li>
+            {% if public_showcase_enabled %}
+                <li class="nav-item">
+                    <a href="{{ path('app_cgv') }}" class="nav-link px-2 text-body-primary">Conditions générales de vente</a>
+                </li>
+                <li class="nav-item">
+                    <a href="{{ path('app_cgu') }}" class="nav-link px-2 text-body-primary">Conditions générales d'utilisation</a>
+                </li>
+            {% endif %}
         </ul>
     </nav>
-    <p class="text-center text-body-primary">© 2025 Arkalib</p>
     <p class="text-center text-body-primary">
-        Illustrations par
-        <a href="https://storyset.com/" target="_blank" rel="noopener noreferrer">
-            Storyset
-            <span class="visually-hidden">(s'ouvre dans un nouvel onglet)</span>
-        </a>
+        Arkalib est un logiciel libre, distribué sous
+        <a href="https://github.com/BaptisteCHRPN/arkalib/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">licence MIT<span class="visually-hidden">(s'ouvre dans un nouvel onglet)</span></a>
+        ·
+        <a href="https://github.com/BaptisteCHRPN/arkalib" target="_blank" rel="noopener noreferrer">Code source<span class="visually-hidden">(s'ouvre dans un nouvel onglet)</span></a>
     </p>
     <p class="text-center text-body-primary small">
-        Avatars générés par
-        <a href="https://dicebear.com/" target="_blank" rel="noopener noreferrer">DiceBear<span class="visually-hidden">(s'ouvre dans un nouvel onglet)</span></a>
-        — Style
+        Illustrations par
+        <a href="https://storyset.com/" target="_blank" rel="noopener noreferrer">Storyset<span class="visually-hidden">(s'ouvre dans un nouvel onglet)</span></a>
+        — Avatars générés par
+        <a href="https://dicebear.com/" target="_blank" rel="noopener noreferrer">DiceBear<span class="visually-hidden">(s'ouvre dans un nouvel onglet)</span></a>,
+        style
         <a href="https://www.figma.com/community/file/1249154526125777853" target="_blank" rel="noopener noreferrer">Glyphs<span class="visually-hidden">(s'ouvre dans un nouvel onglet)</span></a>
         par
         <a href="https://x.com/mattkhouser" target="_blank" rel="noopener noreferrer">Matt Houser<span class="visually-hidden">(s'ouvre dans un nouvel onglet)</span></a>,
