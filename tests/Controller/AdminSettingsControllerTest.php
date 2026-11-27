@@ -1,0 +1,195 @@
+<?php
+
+namespace App\Tests\Controller;
+
+use App\Entity\InstanceSettings;
+use App\Entity\User;
+use App\Enum\OrganizationCreationPolicy;
+use App\Enum\RegistrationPolicy;
+use App\Repository\AdminActionLogRepository;
+use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Bundle\FrameworkBundle\KernelBrowser;
+use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+
+final class AdminSettingsControllerTest extends WebTestCase
+{
+    private const URL = '/admin/parametres';
+
+    private KernelBrowser $client;
+    private EntityManagerInterface $entityManager;
+
+    protected function setUp(): void
+    {
+        $this->client = static::createClient();
+        $this->entityManager = static::getContainer()->get(EntityManagerInterface::class);
+    }
+
+    private function createUser(string $email, array $roles = []): User
+    {
+        $user = new User();
+        $user->setEmail($email);
+        $user->setPassword('not-checked-by-loginUser');
+        $user->setFirstname('Test');
+        $user->setRoles($roles);
+        $user->setIsVerified(true);
+        $this->entityManager->persist($user);
+        $this->entityManager->flush();
+
+        return $user;
+    }
+
+    private function loginAsAdmin(): User
+    {
+        $admin = $this->createUser('admin@example.com', ['ROLE_ADMIN']);
+        $this->client->loginUser($admin);
+
+        return $admin;
+    }
+
+    /** Relit la ligne depuis la base, pas depuis la mémoire du test. */
+    private function storedSettings(): ?InstanceSettings
+    {
+        return static::getContainer()->get(EntityManagerInterface::class)
+            ->find(InstanceSettings::class, InstanceSettings::SINGLETON_ID);
+    }
+
+    private function submit(array $values): void
+    {
+        $crawler = $this->client->request('GET', self::URL);
+        $this->client->submit($crawler->selectButton('Enregistrer les paramètres')->form($values));
+    }
+
+    public function testAVisitorIsSentToTheLoginPage(): void
+    {
+        $this->client->request('GET', self::URL);
+
+        $this->assertResponseRedirects('/login');
+    }
+
+    public function testAMemberWhoIsNotAdminIsRefused(): void
+    {
+        $this->client->loginUser($this->createUser('membre@example.com'));
+
+        $this->client->request('GET', self::URL);
+
+        $this->assertResponseStatusCodeSame(403);
+    }
+
+    public function testTheFormStartsFromTheDefaults(): void
+    {
+        $this->loginAsAdmin();
+
+        $this->client->request('GET', self::URL);
+
+        $this->assertResponseIsSuccessful();
+        $this->assertInputValueSame('instance_settings[name]', 'Arkalib');
+        $this->assertInputValueSame('instance_settings[tagline]', 'Les budgets de votre association, sans jargon comptable.');
+        $this->assertSelectorExists('input[name="instance_settings[registrationPolicy]"][value="open"][checked]');
+        $this->assertSelectorExists('input[name="instance_settings[emailVerificationRequired]"][checked]');
+    }
+
+    public function testSavingStoresTheSettings(): void
+    {
+        $this->loginAsAdmin();
+
+        $this->submit([
+            'instance_settings[name]' => 'Compta des Lilas',
+            'instance_settings[tagline]' => 'Les comptes du quartier, en clair.',
+            'instance_settings[contactEmail]' => 'contact@lilas.example',
+            'instance_settings[timezone]' => 'America/Martinique',
+            'instance_settings[registrationPolicy]' => 'invitation',
+            'instance_settings[emailVerificationRequired]' => false,
+            'instance_settings[organizationCreationPolicy]' => 'admins',
+            'instance_settings[senderName]' => 'Les Lilas',
+            'instance_settings[senderEmail]' => 'noreply@lilas.example',
+        ]);
+
+        $this->assertResponseRedirects(self::URL, 303);
+        $this->client->followRedirect();
+        $this->assertSelectorTextContains('.alert-success', 'Les paramètres ont été enregistrés.');
+
+        $settings = $this->storedSettings();
+        $this->assertNotNull($settings, 'le premier enregistrement crée la ligne');
+        $this->assertSame('Compta des Lilas', $settings->getName());
+        $this->assertSame('Les comptes du quartier, en clair.', $settings->getTagline());
+        $this->assertSame('contact@lilas.example', $settings->getContactEmail());
+        $this->assertSame('America/Martinique', $settings->getTimezone());
+        $this->assertSame(RegistrationPolicy::INVITATION, $settings->getRegistrationPolicy());
+        $this->assertFalse($settings->isEmailVerificationRequired());
+        $this->assertSame(OrganizationCreationPolicy::ADMINS, $settings->getOrganizationCreationPolicy());
+        $this->assertSame('Les Lilas', $settings->getSenderName());
+        $this->assertSame('noreply@lilas.example', $settings->getSenderEmail());
+    }
+
+    /**
+     * Modifier les réglages ne doit pas toucher à la date d'installation :
+     * c'est elle qui dira, au bloc 3, que l'assistant n'a plus lieu d'être.
+     */
+    public function testSavingAgainUpdatesTheSameRowAndKeepsTheInstallationDate(): void
+    {
+        $existing = (new InstanceSettings())->markAsInstalled();
+        $installedAt = $existing->getInstalledAt();
+        $this->entityManager->persist($existing);
+        $this->entityManager->flush();
+        $this->loginAsAdmin();
+
+        $this->submit(['instance_settings[name]' => 'Nouveau nom']);
+
+        $this->assertResponseRedirects(self::URL, 303);
+        $settings = $this->storedSettings();
+        $this->assertSame('Nouveau nom', $settings->getName());
+        // À la seconde près : la base ne garde pas les microsecondes.
+        $this->assertSame($installedAt->format('Y-m-d H:i:s'), $settings->getInstalledAt()?->format('Y-m-d H:i:s'));
+    }
+
+    public function testEmptyOptionalFieldsAreStoredAsNull(): void
+    {
+        $this->loginAsAdmin();
+
+        $this->submit([
+            'instance_settings[contactEmail]' => '',
+            'instance_settings[senderName]' => '',
+            'instance_settings[senderEmail]' => '',
+        ]);
+
+        $settings = $this->storedSettings();
+        $this->assertNull($settings->getContactEmail());
+        $this->assertNull($settings->getSenderName(), 'vide : on garde MAILER_FROM_NAME');
+        $this->assertNull($settings->getSenderEmail());
+    }
+
+    public function testAnInvalidFormSavesNothing(): void
+    {
+        $this->loginAsAdmin();
+
+        $this->submit([
+            'instance_settings[name]' => '',
+            'instance_settings[contactEmail]' => 'pas-une-adresse',
+        ]);
+
+        $this->assertResponseStatusCodeSame(422);
+        $this->assertSelectorTextContains('form', 'Donnez un nom à l\'instance.');
+        $this->assertSelectorTextContains('form', 'Cette adresse e-mail n\'est pas valide.');
+        $this->assertNull($this->storedSettings());
+    }
+
+    public function testSavingIsRecordedInTheAdminLogUnderAReadableLabel(): void
+    {
+        $this->loginAsAdmin();
+
+        $this->submit(['instance_settings[name]' => 'Compta des Lilas']);
+
+        $logs = static::getContainer()->get(AdminActionLogRepository::class)->findRecent();
+        $this->assertCount(1, $logs);
+        $this->assertSame('Modifier les paramètres de l\'instance', $logs[0]->getAction());
+    }
+
+    public function testTheBackOfficeHomeLinksToTheSettings(): void
+    {
+        $this->loginAsAdmin();
+
+        $this->client->request('GET', '/admin/backoffice');
+
+        $this->assertSelectorExists('a[href="' . self::URL . '"]');
+    }
+}

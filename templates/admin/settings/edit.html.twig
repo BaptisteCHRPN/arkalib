@@ -1,0 +1,77 @@
+{% extends 'user_base.html.twig' %}
+
+{% block stylesheets %}
+	{{ include('admin/_stylesheets.html.twig') }}
+{% endblock %}
+
+{% block title %}Paramètres de l'instance{% endblock %}
+
+{% block body %}
+	<div class="container py-4 py-md-5">
+
+		{# ─── Breadcrumb ─── #}
+		<nav aria-label="breadcrumb" class="mb-3">
+			<ol class="breadcrumb mb-0 small">
+				<li class="breadcrumb-item">
+					<a href="{{ path('app_back_office') }}">Administration</a>
+				</li>
+				<li class="breadcrumb-item active" aria-current="page">Paramètres de l'instance</li>
+			</ol>
+		</nav>
+
+		{# ─── Header ─── #}
+		<div class="mb-4">
+			<h1 class="fw-bold fs-2 mb-1">Paramètres de l'instance</h1>
+			<p class="text-secondary mb-0">
+				Les choix de l'exploitant. La base de données et le serveur d'e-mails se règlent dans le fichier
+				<code>.env.local</code> du serveur.
+			</p>
+		</div>
+
+		{{ form_start(form) }}
+
+			<div class="card admin-table-card shadow-sm mb-4">
+				<div class="card-header">
+					<h2 class="fw-semibold text-dark fs-6 mb-0">Identité</h2>
+				</div>
+				<div class="card-body p-4">
+					{{ form_row(form.name) }}
+					{{ form_row(form.tagline) }}
+					{{ form_row(form.contactEmail) }}
+					{{ form_row(form.timezone) }}
+				</div>
+			</div>
+
+			<div class="card admin-table-card shadow-sm mb-4">
+				<div class="card-header">
+					<h2 class="fw-semibold text-dark fs-6 mb-0">Politique d'accès</h2>
+				</div>
+				<div class="card-body p-4">
+					{{ form_row(form.registrationPolicy) }}
+					{{ form_row(form.emailVerificationRequired) }}
+					{{ form_row(form.organizationCreationPolicy) }}
+				</div>
+			</div>
+
+			<div class="card admin-table-card shadow-sm mb-4">
+				<div class="card-header">
+					<h2 class="fw-semibold text-dark fs-6 mb-0">E-mails</h2>
+				</div>
+				<div class="card-body p-4">
+					{{ form_row(form.senderName) }}
+					{{ form_row(form.senderEmail) }}
+				</div>
+			</div>
+
+			<button type="submit" class="btn btn-primary rounded-pill px-4">Enregistrer les paramètres</button>
+
+		{{ form_end(form) }}
+
+		{# Tant que personne n'a enregistré, la ligne n'existe pas : il n'y a
+		   rien à tracer. #}
+		{% if settings.createdAt %}
+			{{ include('admin/_traceability.html.twig', { entity: settings, createdLabel: 'Premier enregistrement' }) }}
+		{% endif %}
+
+	</div>
+{% endblock %}

@@ -157,6 +157,8 @@ class AdminActionLogSubscriber implements EventSubscriberInterface
             'app_admin_user_toggle_admin' => 'Modifier les droits d\'administrateur',
             'app_admin_user_anonymize' => 'Anonymiser un compte',
 
+            'app_admin_settings' => 'Modifier les paramètres de l\'instance',
+
             'app_membre_organization_new' => 'Créer une organisation',
             'app_member_organization_edit' => 'Modifier une organisation',
             'app_member_organization_delete' => 'Supprimer définitivement une organisation',
