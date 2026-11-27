@@ -1,0 +1,16 @@
+{# En-tête des pages publiques quand la vitrine est désactivée
+   (PUBLIC_SHOWCASE_ENABLED=0) : le nom de l'instance, rien d'autre.
+   Le logo mène à « / », qui aiguille vers la connexion ou le tableau de bord.
+   « Se déconnecter » reste indispensable : complete_profile.html.twig, page
+   que l'on impose à un membre connecté, est bâtie sur ce gabarit. #}
+<nav class="navbar bg-secondary ps-3 pe-3" aria-label="Navigation principale">
+	<div class="container-fluid">
+		<a class="navbar-brand fs-2 fw-bold" href="{{ path('app_home') }}" aria-label="Arkalib – Accueil">
+			<img class="img-logo" src="{{ asset('img/logo.svg') }}" alt="" width="40" height="40" aria-hidden="true">
+			ARKALIB
+		</a>
+		{% if app.user %}
+			<a class="btn btn-light fs-5" href="{{ path('app_logout') }}">Se déconnecter</a>
+		{% endif %}
+	</div>
+</nav>

@@ -18,12 +18,17 @@
 			{# Tout ce qui entoure le contenu. auth_base.html.twig le remplace
 			   par l'écran partagé des pages de compte. #}
 			{% block layout %}
-				{# public navbar #}
+				{# public navbar : la barre complète (fixe, d'où le pt-80) n'existe
+				   qu'avec la vitrine — voir PUBLIC_SHOWCASE_ENABLED dans .env #}
 				<header role="banner">
-					{% include "components/_default_nav.html.twig" %}
+					{% if public_showcase_enabled %}
+						{% include "components/_default_nav.html.twig" %}
+					{% else %}
+						{% include "components/_public_header.html.twig" %}
+					{% endif %}
 				</header>
 				{# main content #}
-				<main id="main-content" class="pt-80" role="main">
+				<main id="main-content" {% if public_showcase_enabled %}class="pt-80"{% endif %} role="main">
 					{% include "_flashes.html.twig" %}
 					<h1 class="visually-hidden"> {% block h1 %}{% endblock %}
 					</h1>

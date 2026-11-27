@@ -16,7 +16,10 @@ final class LegalsController extends AbstractController
         ]);
     }
 
-    #[Route('/cgu', name: 'app_cgu')]
+    // Les CGU d'un service que l'auteur n'exploite pas n'engagent personne :
+    // désactivées par défaut avec la vitrine (PUBLIC_SHOWCASE_ENABLED dans .env),
+    // de même que la case « J'accepte » de l'inscription.
+    #[Route('/cgu', name: 'app_cgu', condition: "env('bool:PUBLIC_SHOWCASE_ENABLED')")]
     public function cgu(): Response
     {
         return $this->render('public/legals/cgu.html.twig', [
@@ -24,7 +27,9 @@ final class LegalsController extends AbstractController
         ]);
     }
 
-    #[Route('/cgv', name: 'app_cgv')]
+    // Rien n'est vendu sur une instance auto-hébergée : désactivée par défaut
+    // avec les autres pages de présentation (PUBLIC_SHOWCASE_ENABLED dans .env).
+    #[Route('/cgv', name: 'app_cgv', condition: "env('bool:PUBLIC_SHOWCASE_ENABLED')")]
     public function cgv(): Response
     {
         return $this->render('public/legals/cgv.html.twig', [
