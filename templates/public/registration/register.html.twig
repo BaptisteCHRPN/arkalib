@@ -1,6 +1,6 @@
-{% extends 'base.html.twig' %}
+{% extends 'auth_base.html.twig' %}
 
-{% block title %}Register
+{% block title %}Inscription
 {% endblock %}
 
 {% block body %}
@@ -60,6 +60,14 @@
 
 			<button type="submit" class="w-100 btn btn-primary login-button">S'inscrire</button>
 			{{ form_end(registrationForm) }}
+
+			<hr>
+
+			<div class="text-center">
+				<p class="mb-0">Déjà un compte ?
+					<a href="{{ path('app_login') }}" class="login-link">Se connecter</a>
+				</p>
+			</div>
 		</div>
 		{# Modale CGU #}
 		<div class="modal fade" id="cguModal" tabindex="-1" aria-labelledby="cguModalLabel" aria-hidden="true">

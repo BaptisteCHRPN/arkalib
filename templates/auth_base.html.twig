@@ -1,0 +1,66 @@
+{% extends 'base.html.twig' %}
+
+{#
+	Gabarit des pages de compte : connexion, inscription, mot de passe oublié,
+	vérification d'e-mail, complétion du profil.
+
+	Écran partagé : panneau de marque bleu nuit à gauche, formulaire à droite,
+	sans barre de navigation ni pied de page de site. C'est l'écran d'entrée
+	d'une application auto-hébergée, pas une page de vitrine. Sur téléphone, le
+	panneau se réduit à un bandeau portant le logo.
+
+	Les pages gardent leur `<div class="login-container"><div class="login-card">`
+	et définissent `body` comme avant : seul leur `extends` change.
+
+	Une page peut ajouter une variante via le bloc `auth_layout_class` : la
+	connexion y met `auth-layout--login`, stylée par assets/styles/auth-login.css.
+#}
+{% block layout %}
+	<div class="auth-layout {% block auth_layout_class %}{% endblock %}">
+		<header class="auth-brand" role="banner">
+			{# Le logo et le nom sont l'élément principal du panneau ; le
+			   slogan vient en second, plus petit. #}
+			<div class="auth-brand-body">
+				<a class="auth-brand-logo" href="{{ path('app_home') }}" aria-label="Arkalib – Accueil">
+					<img src="{{ asset('img/logo.svg') }}" alt="" width="96" height="96">
+					<span aria-hidden="true">ARKALIB</span>
+				</a>
+
+				<div class="auth-brand-text">
+					<p class="auth-brand-tagline">Les budgets de votre association, sans jargon comptable.</p>
+					<p class="auth-brand-subtitle">Créez vos budgets, suivez vos dépenses et partagez-les avec votre équipe.</p>
+				</div>
+			</div>
+		</header>
+
+		<div class="auth-panel">
+			{# Un membre connecté arrive ici sur « Complétez votre profil » :
+			   il doit pouvoir en sortir. #}
+			{% if app.user %}
+				<div class="auth-panel-top">
+					<a href="{{ path('app_logout') }}" class="login-link">Se déconnecter</a>
+				</div>
+			{% endif %}
+
+			<main id="main-content" class="auth-main" role="main">
+				<div class="auth-main-inner">
+					{% include "_flashes.html.twig" %}
+					{% block body %}{% endblock %}
+				</div>
+			</main>
+
+			<footer class="auth-footer" role="contentinfo">
+				{# Les « · » sont dans des spans pour que la variante de connexion
+				   puisse les remplacer par un espacement ; ailleurs, rendu inchangé. #}
+				<p class="mb-0 auth-footer-links">
+					<a href="{{ path('app_legals') }}">Mentions légales</a>
+					<span class="auth-footer-sep" aria-hidden="true">·</span>
+					<span>Logiciel libre sous
+						<a href="https://github.com/BaptisteCHRPN/arkalib/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">licence MIT<span class="visually-hidden">(s'ouvre dans un nouvel onglet)</span></a></span>
+					<span class="auth-footer-sep" aria-hidden="true">·</span>
+					<a href="https://github.com/BaptisteCHRPN/arkalib" target="_blank" rel="noopener noreferrer">Code source<span class="visually-hidden">(s'ouvre dans un nouvel onglet)</span></a>
+				</p>
+			</footer>
+		</div>
+	</div>
+{% endblock %}

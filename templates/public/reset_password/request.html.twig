@@ -1,24 +1,40 @@
-{% extends 'base.html.twig' %}
+{% extends 'auth_base.html.twig' %}
 
 {% block title %}Mot de passe oublié{% endblock %}
 
 {% block body %}
-    {% for flash_error in app.flashes('reset_password_error') %}
-        <div class="alert alert-danger" role="alert">{{ flash_error }}</div>
-    {% endfor %}
-    <div class="container">
-        <h1>Réinitialisez votre mot de passe</h1>
+	<div class="login-container">
+		<div class="login-card">
+			<h1 class="login-title">Mot de passe oublié</h1>
 
-        {{ form_start(requestForm) }}
-            {{ form_row(requestForm.email) }}
-            <div>
-                <small>
-                    Entrez votre adresse e-mail et nous vous enverrons un
-                    lien pour réinitialiser votre mot de passe.
-                </small>
-            </div>
+			{% for flash_error in app.flashes('reset_password_error') %}
+				<div class="alert alert-danger" role="alert">{{ flash_error }}</div>
+			{% endfor %}
 
-            <button class="btn btn-primary">Confirmer</button>
-        {{ form_end(requestForm) }}
-    </div>
+			<p class="text-center text-muted mb-4">
+				Saisissez votre adresse e-mail : nous vous enverrons un lien pour choisir un nouveau mot de passe.
+			</p>
+
+			{{ form_start(requestForm) }}
+				<div class="mb-3">
+					{{ form_label(requestForm.email, 'Adresse e-mail', {'label_attr': {'class': 'visually-hidden'}}) }}
+					{{ form_widget(requestForm.email, {
+						'attr': {
+							'class': 'form-control login-input',
+							'placeholder': 'Adresse e-mail'
+						}
+					}) }}
+					{{ form_errors(requestForm.email) }}
+				</div>
+
+				<button type="submit" class="w-100 btn btn-primary login-button">Envoyer le lien</button>
+			{{ form_end(requestForm) }}
+
+			<hr>
+
+			<div class="text-center">
+				<a href="{{ path('app_login') }}" class="login-link">Retour à la connexion</a>
+			</div>
+		</div>
+	</div>
 {% endblock %}
