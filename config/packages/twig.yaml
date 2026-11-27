@@ -4,6 +4,9 @@ twig:
     globals:
         mailer_from_address: '%mailer_from_address%'
         public_showcase_enabled: '%public_showcase_enabled%'
+        # Paramètres de l'instance : {{ instance.settings.name }}. Le service
+        # ne lit la base qu'au premier appel, pas à chaque rendu.
+        instance: '@App\Service\InstanceSettingsProvider'
 
 when@test:
     twig:
