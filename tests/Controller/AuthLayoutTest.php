@@ -2,6 +2,7 @@
 
 namespace App\Tests\Controller;
 
+use App\Entity\InstanceSettings;
 use App\Entity\User;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -40,6 +41,24 @@ final class AuthLayoutTest extends WebTestCase
         $this->assertSelectorNotExists('nav.navbar');
         // Un visiteur n'a rien à quitter.
         $this->assertSelectorNotExists('a[href="/logout"]');
+    }
+
+    public function testTheTaglineDefaultsToArkalibsOwn(): void
+    {
+        $this->client->request('GET', '/login');
+
+        $this->assertSelectorTextSame('.auth-brand-tagline', 'Les budgets de votre association, sans jargon comptable.');
+    }
+
+    public function testTheTaglineIsTheOneSetForTheInstance(): void
+    {
+        $entityManager = static::getContainer()->get(EntityManagerInterface::class);
+        $entityManager->persist((new InstanceSettings())->setTagline('Les comptes du club, en clair.'));
+        $entityManager->flush();
+
+        $this->client->request('GET', '/login');
+
+        $this->assertSelectorTextSame('.auth-brand-tagline', 'Les comptes du club, en clair.');
     }
 
     public function testAMemberAskedToCompleteTheirProfileCanLogOut(): void
