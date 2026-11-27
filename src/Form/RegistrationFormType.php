@@ -28,9 +28,9 @@ class RegistrationFormType extends AbstractType
                 'label' => 'J\'accepte les conditions d\'utilisation',
                 'mapped' => false,
                 'constraints' => [
-                    new IsTrue([
-                        'message' => 'Vous devez accepter nos conditions d\'utilisation.',
-                    ]),
+                    new IsTrue(
+                        message: 'Vous devez accepter nos conditions d\'utilisation.',
+                    ),
                 ],
             ])
             ->add('plainPassword', RepeatedType::class, [
@@ -53,15 +53,15 @@ class RegistrationFormType extends AbstractType
                 'mapped' => false,
                 'attr' => ['autocomplete' => 'new-password'],
                 'constraints' => [
-                    new NotBlank([
-                        'message' => 'Veuillez renseigner un mot de passe.',
-                    ]),
-                    new Length([
-                        'min' => 6,
-                        'minMessage' => 'Your password should be at least {{ limit }} characters',
+                    new NotBlank(
+                        message: 'Veuillez renseigner un mot de passe.',
+                    ),
+                    new Length(
+                        min: 6,
                         // max length allowed by Symfony for security reasons
-                        'max' => 4096,
-                    ]),
+                        max: 4096,
+                        minMessage: 'Votre mot de passe doit contenir au moins {{ limit }} caractères.',
+                    ),
                 ],
             ])
         ;
