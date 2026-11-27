@@ -1,42 +1,59 @@
-{% extends 'base.html.twig' %}
+{% extends 'auth_base.html.twig' %}
 
 {% block title %}Connexion
 {% endblock %}
 
+{% block auth_layout_class %}auth-layout--login{% endblock %}
+
+{% block stylesheets %}
+	{# Police servie depuis l'instance (RGPD : pas de Google Fonts). Le
+	   préchargement évite un affichage en police système puis un saut. #}
+	<link rel="preload" href="{{ asset('fonts/outfit/outfit-latin-wght-normal.woff2') }}" as="font" type="font/woff2" crossorigin>
+	<link rel="stylesheet" href="{{ asset('styles/auth-login.css') }}">
+{% endblock %}
+
 {% block body %}
-	<div class="login-container">
-		<div class="login-card">
-			<h1 class="login-title">Connexion</h1>
+	<div class="login-stack">
+		<div>
+			<h1 class="login-title">Se connecter</h1>
+			<p class="login-subtitle">Accédez aux budgets de votre association.</p>
+		</div>
 
-			{# `messageKey` et non `message` : `message` est le message interne de
-			   Symfony, qui diffère selon que le mot de passe est faux ou que le
-			   compte n'existe pas — ce qui permettrait d'énumérer les comptes.
-			   `messageKey` vaut « Invalid credentials. » dans les deux cas. #}
-			{% if error %}
-				<div class="alert alert-danger text-center">
-					{{ error.messageKey|trans(error.messageData, 'security')|raw }}
-				</div>
-			{% endif %}
+		{# `messageKey` et non `message` : `message` est le message interne de
+		   Symfony, qui diffère selon que le mot de passe est faux ou que le
+		   compte n'existe pas — ce qui permettrait d'énumérer les comptes.
+		   `messageKey` vaut « Invalid credentials. » dans les deux cas. #}
+		{% if error %}
+			<div class="alert alert-danger login-error" role="alert">
+				{{ error.messageKey|trans(error.messageData, 'security')|raw }}
+			</div>
+		{% endif %}
 
-			{% if app.user %}
-				<div class="text-center mb-3">
-					You are logged in as
-					{{ app.user.userIdentifier }},
-					<a href="{{ path('app_logout') }}" class="login-link">Logout</a>
+		{% if app.user %}
+			<p class="mb-0">
+				Vous êtes connecté en tant que
+				{{ app.user.userIdentifier }}.
+				<a href="{{ path('app_logout') }}" class="login-link login-link--strong">Se déconnecter</a>
+			</p>
+		{% else %}
+			<form method="post" class="login-form">
+				<div>
+					<label for="login-email" class="login-label">Adresse e-mail</label>
+					<input type="email" id="login-email" value="{{ last_username }}" name="email" class="form-control login-input" autocomplete="email" required>
 				</div>
-			{% else %}
-				<form method="post">
-					<div class="mb-3">
-						<input type="email" value="{{ last_username }}" name="email" class="form-control login-input" placeholder="Adresse e-mail" autocomplete="email" required>
+
+				<div>
+					<div class="login-label-row">
+						<label for="login-password" class="login-label">Mot de passe</label>
+						<a href="{{ path('app_forgot_password_request') }}" class="login-link">Mot de passe oublié ?</a>
 					</div>
-
-					<div class="mb-3 password-wrapper">
-						<input type="password" id="login-password" name="password" class="form-control login-input" placeholder="Mot de passe" autocomplete="current-password" required>
+					<div class="password-wrapper">
+						<input type="password" id="login-password" name="password" class="form-control login-input" autocomplete="current-password" required>
 						<button
 							type="button"
 							class="password-toggle"
 							data-password-toggle="login-password"
-							aria-controles="login-password"
+							aria-controls="login-password"
 							aria-pressed="false"
 							aria-label="Afficher le mot de passe"
 						>
@@ -44,36 +61,27 @@
 							{{ ux_icon('mdi:eye-off', { class: 'icon-hide' }) }}
 						</button>
 					</div>
+				</div>
 
-					{# `data-controller` ne sert que si la protection CSRF « stateless »
-					   est réactivée (voir config/packages/csrf.yaml) : c'est ce que
-					   prévoit la recette Symfony pour un formulaire de connexion écrit
-					   à la main. Inoffensif tant qu'elle ne l'est pas. #}
-					<input type="hidden" name="_csrf_token" data-controller="csrf-protection" value="{{ csrf_token('authenticate') }}">
-					<div class="checkbox mb-3">
-						<label>
-							<input type="checkbox" name="_remember_me">
-							Remember me
-						</label>
-					</div>
-					<button class="w-100 btn btn-primary login-button" type="submit">
-						Connexion
-					</button>
+				{# `data-controller` ne sert que si la protection CSRF « stateless »
+				   est réactivée (voir config/packages/csrf.yaml) : c'est ce que
+				   prévoit la recette Symfony pour un formulaire de connexion écrit
+				   à la main. Inoffensif tant qu'elle ne l'est pas. #}
+				<input type="hidden" name="_csrf_token" data-controller="csrf-protection" value="{{ csrf_token('authenticate') }}">
 
-					<div class="text-center mb-3">
-						<a href="{{ path('app_forgot_password_request') }}" class="login-link">Mot de passe oublié ?</a>
-					</div>
+				<label class="login-remember">
+					<input type="checkbox" name="_remember_me">
+					Rester connecté
+				</label>
 
-					<hr>
+				<button class="login-button" type="submit">Se connecter</button>
+			</form>
 
-					<div class="text-center">
-						<p class="mb-0">Pas encore de compte ?
-							<a href="{{ path('app_register') }}" class="login-link">S'inscrire</a>
-						</p>
-					</div>
-				</form>
-			{% endif %}
-		</div>
+			<p class="login-signup">
+				Pas encore de compte ?
+				<a href="{{ path('app_register') }}" class="login-link login-link--strong">Créer un compte</a>
+			</p>
+		{% endif %}
 	</div>
 {% endblock %}
 
