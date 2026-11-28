@@ -116,18 +116,6 @@ final class AdminSettingsControllerTest extends WebTestCase
         $this->assertSelectorTextContains('form', 'pas les administrateurs d\'une association');
     }
 
-    /**
-     * Provisoire : à retirer au bloc 2, quand les politiques seront appliquées.
-     */
-    public function testThePageWarnsThatAccessPoliciesAreNotAppliedYet(): void
-    {
-        $this->loginAsAdmin();
-
-        $this->client->request('GET', self::URL);
-
-        $this->assertSelectorTextContains('.alert-warning', 'pas encore appliquée');
-    }
-
     public function testSavingStoresTheSettings(): void
     {
         $this->loginAsAdmin();
