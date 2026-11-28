@@ -113,6 +113,12 @@ class InstanceSettings
         return $this;
     }
 
+    /** Le lien « Créer un compte » ne s'affiche que dans ce cas. */
+    public function isRegistrationOpenToAll(): bool
+    {
+        return RegistrationPolicy::OPEN === $this->registrationPolicy;
+    }
+
     public function isEmailVerificationRequired(): bool
     {
         return $this->emailVerificationRequired;

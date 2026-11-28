@@ -11,9 +11,11 @@
                     Créez, suivez et gérez vos finances<br aria-hidden="true">
                     sans notions comptables.
                 </p>
-                <a href="{{ path('app_register') }}" class="btn btn-primary fs-4 pe-4 ps-4">
-                    Essayer Arkalib
-                </a>
+                {% if instance.settings.registrationOpenToAll %}
+                    <a href="{{ path('app_register') }}" class="btn btn-primary fs-4 pe-4 ps-4">
+                        Essayer Arkalib
+                    </a>
+                {% endif %}
             </div>
             <div class="col-md-6 d-flex justify-content-center">
                 <img

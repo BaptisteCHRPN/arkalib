@@ -3,10 +3,12 @@
 namespace App\Controller\Public\Security;
 
 use App\Entity\User;
+use App\Enum\RegistrationPolicy;
 use App\Form\RegistrationFormType;
 use App\Form\ResendVerificationEmailFormType;
 use App\Repository\UserRepository;
 use App\Security\EmailVerifier;
+use App\Service\InstanceSettingsProvider;
 use App\Service\InvitationService;
 use App\Service\SenderAddress;
 use Doctrine\ORM\EntityManagerInterface;
@@ -27,6 +29,7 @@ class RegistrationController extends AbstractController
     public function __construct(
         private EmailVerifier $emailVerifier,
         private SenderAddress $sender,
+        private InstanceSettingsProvider $instance,
     ) {}
 
 
@@ -36,6 +39,16 @@ class RegistrationController extends AbstractController
         UserPasswordHasherInterface $userPasswordHasher,
         EntityManagerInterface $entityManager
     ): Response {
+        // Une page qui explique plutôt qu'une 404 : une personne invitée sans
+        // compte est envoyée ici par MemberInvitationController, elle doit
+        // comprendre pourquoi elle ne peut pas s'inscrire.
+        $settings = $this->instance->settings();
+        if (RegistrationPolicy::CLOSED === $settings->getRegistrationPolicy()) {
+            return $this->render('public/registration/closed.html.twig', [
+                'contactEmail' => $settings->getContactEmail(),
+            ], new Response(status: Response::HTTP_FORBIDDEN));
+        }
+
         $user = new User();
         $form = $this->createForm(RegistrationFormType::class, $user);
         $form->handleRequest($request);

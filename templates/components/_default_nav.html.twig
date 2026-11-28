@@ -31,9 +31,11 @@
 					<li class="nav-item">
 						<a class="btn btn-light me-4 mb-2 fs-5" href="{{ path('app_login') }}">Se connecter</a>
 					</li>
-					<li class="nav-item">
-						<a class="btn btn-primary fs-5" href="{{ path('app_register') }}">S'inscrire</a>
-					</li>
+					{% if instance.settings.registrationOpenToAll %}
+						<li class="nav-item">
+							<a class="btn btn-primary fs-5" href="{{ path('app_register') }}">S'inscrire</a>
+						</li>
+					{% endif %}
 				{% endif %}
 			</ul>
 		</div>

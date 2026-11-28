@@ -2,7 +2,9 @@
 
 namespace App\Tests\Controller;
 
+use App\Entity\InstanceSettings;
 use App\Entity\User;
+use App\Enum\RegistrationPolicy;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -198,5 +200,26 @@ final class PublicShowcaseTest extends WebTestCase
         $client->request('GET', $url);
 
         $this->assertResponseIsSuccessful();
+    }
+
+    public static function pagesWithASignUpButton(): iterable
+    {
+        yield 'accueil' => ['/'];
+        yield 'À propos' => ['/a-porpos'];
+    }
+
+    /** La vitrine ne promet pas une inscription que l'instance refuse. */
+    #[DataProvider('pagesWithASignUpButton')]
+    public function testTheShowcaseOffersNoSignUpWhenRegistrationIsNotOpen(string $url): void
+    {
+        $client = $this->clientWithShowcase(true);
+        $entityManager = static::getContainer()->get(EntityManagerInterface::class);
+        $entityManager->persist((new InstanceSettings())->setRegistrationPolicy(RegistrationPolicy::INVITATION));
+        $entityManager->flush();
+
+        $client->request('GET', $url);
+
+        $this->assertResponseIsSuccessful();
+        $this->assertSelectorNotExists('a[href="/register"]');
     }
 }

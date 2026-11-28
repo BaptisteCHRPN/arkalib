@@ -1,0 +1,29 @@
+{% extends 'auth_base.html.twig' %}
+
+{% block title %}Inscriptions fermées{% endblock %}
+
+{% block body %}
+	<div class="login-container">
+		<div class="login-card">
+			<h1 class="login-title">Les inscriptions sont fermées</h1>
+
+			<p class="text-center text-muted mb-4">
+				Cette instance d'Arkalib n'accepte pas de nouveaux comptes.
+				Si vous avez reçu une invitation, demandez à un administrateur de l'instance de vous créer un compte.
+			</p>
+
+			{% if contactEmail %}
+				<p class="text-center mb-4">
+					Pour toute question&nbsp;:
+					<a href="mailto:{{ contactEmail }}" class="login-link">{{ contactEmail }}</a>
+				</p>
+			{% endif %}
+
+			<hr>
+
+			<div class="text-center">
+				<a href="{{ path('app_login') }}" class="login-link login-link--strong">Se connecter</a>
+			</div>
+		</div>
+	</div>
+{% endblock %}

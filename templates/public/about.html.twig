@@ -82,9 +82,11 @@
         {# ── CTA ── #}
         <div class="text-center mt-5">
             <p class="fs-5 fw-bold mb-4">Simple à prendre en main. Puissant quand vous en avez besoin.</p>
-            <a href="{{ path('app_register') }}" class="btn btn-primary fs-5 ps-4 pe-4 me-3">
-                Créer un compte
-            </a>
+            {% if instance.settings.registrationOpenToAll %}
+                <a href="{{ path('app_register') }}" class="btn btn-primary fs-5 ps-4 pe-4 me-3">
+                    Créer un compte
+                </a>
+            {% endif %}
             <a href="{{ path('app_contact') }}" class="btn btn-outline-secondary fs-5 ps-4 pe-4">
                 Nous contacter
             </a>
