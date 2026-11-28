@@ -6,6 +6,7 @@ use App\Entity\User;
 use App\Enum\RegistrationPolicy;
 use App\Form\RegistrationFormType;
 use App\Form\ResendVerificationEmailFormType;
+use App\Repository\InvitationRepository;
 use App\Repository\UserRepository;
 use App\Security\EmailVerifier;
 use App\Service\InstanceSettingsProvider;
@@ -37,20 +38,37 @@ class RegistrationController extends AbstractController
     public function register(
         Request $request,
         UserPasswordHasherInterface $userPasswordHasher,
-        EntityManagerInterface $entityManager
+        EntityManagerInterface $entityManager,
+        InvitationRepository $invitationRepository,
     ): Response {
+        $settings = $this->instance->settings();
+        $policy = $settings->getRegistrationPolicy();
+
+        // Posé par MemberInvitationController quand on suit le lien d'un e-mail.
+        $token = $request->getSession()->get('pending_invitation_token');
+        $invitation = $token ? $invitationRepository->findPendingByToken($token) : null;
+
         // Une page qui explique plutôt qu'une 404 : une personne invitée sans
         // compte est envoyée ici par MemberInvitationController, elle doit
         // comprendre pourquoi elle ne peut pas s'inscrire.
-        $settings = $this->instance->settings();
-        if (RegistrationPolicy::CLOSED === $settings->getRegistrationPolicy()) {
+        if (RegistrationPolicy::CLOSED === $policy
+            || (RegistrationPolicy::INVITATION === $policy && null === $invitation)) {
             return $this->render('public/registration/closed.html.twig', [
+                'policy' => $policy,
                 'contactEmail' => $settings->getContactEmail(),
             ], new Response(status: Response::HTTP_FORBIDDEN));
         }
 
         $user = new User();
-        $form = $this->createForm(RegistrationFormType::class, $user);
+
+        // Sur invitation, le compte prend l'adresse de l'invitation : sans quoi
+        // un lien reçu permettrait d'ouvrir un compte à n'importe quelle adresse.
+        $emailLocked = RegistrationPolicy::INVITATION === $policy;
+        if ($emailLocked) {
+            $user->setEmail($invitation->getEmail());
+        }
+
+        $form = $this->createForm(RegistrationFormType::class, $user, ['email_locked' => $emailLocked]);
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {

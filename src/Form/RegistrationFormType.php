@@ -23,8 +23,11 @@ class RegistrationFormType extends AbstractType
     public function buildForm(FormBuilderInterface $builder, array $options): void
     {
         $builder
+            // Verrouillée sur l'adresse de l'invitation : un champ désactivé
+            // ignore ce qui est envoyé et garde la valeur posée par le contrôleur.
             ->add('email', null, [
                 'label' => false,
+                'disabled' => $options['email_locked'],
                 'attr' => [
                     'placeholder' => "Email"
                 ]
@@ -84,6 +87,8 @@ class RegistrationFormType extends AbstractType
     {
         $resolver->setDefaults([
             'data_class' => User::class,
+            'email_locked' => false,
         ]);
+        $resolver->setAllowedTypes('email_locked', 'bool');
     }
 }

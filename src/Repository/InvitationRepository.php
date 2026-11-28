@@ -31,4 +31,15 @@ class InvitationRepository extends ServiceEntityRepository
             ->getQuery()
             ->getOneOrNullResult();
     }
+
+    /**
+     * L'invitation encore valable (en attente, non expirée) que désigne le
+     * jeton en clair du lien. Seul son hash est en base.
+     */
+    public function findPendingByToken(string $token): ?Invitation
+    {
+        $invitation = $this->findOneBy(['hashedToken' => hash('sha256', $token)]);
+
+        return $invitation?->isPending() ? $invitation : null;
+    }
 }

@@ -1,16 +1,28 @@
 {% extends 'auth_base.html.twig' %}
 
-{% block title %}Inscriptions fermées{% endblock %}
+{# Refus d'inscription : fermées, ou sur invitation sans invitation valable. #}
+{% set onInvitation = policy.value == 'invitation' %}
+
+{% block title %}{{ onInvitation ? 'Inscription sur invitation' : 'Inscriptions fermées' }}{% endblock %}
 
 {% block body %}
 	<div class="login-container">
 		<div class="login-card">
-			<h1 class="login-title">Les inscriptions sont fermées</h1>
+			{% if onInvitation %}
+				<h1 class="login-title">Les inscriptions se font sur invitation</h1>
 
-			<p class="text-center text-muted mb-4">
-				Cette instance d'Arkalib n'accepte pas de nouveaux comptes.
-				Si vous avez reçu une invitation, demandez à un administrateur de l'instance de vous créer un compte.
-			</p>
+				<p class="text-center text-muted mb-4">
+					Pour créer un compte, suivez le lien de l'e-mail d'invitation que vous avez reçu.
+					S'il a expiré, demandez un nouvel envoi à la personne qui vous a invité.
+				</p>
+			{% else %}
+				<h1 class="login-title">Les inscriptions sont fermées</h1>
+
+				<p class="text-center text-muted mb-4">
+					Cette instance d'Arkalib n'accepte pas de nouveaux comptes.
+					Si vous avez reçu une invitation, demandez à un administrateur de l'instance de vous créer un compte.
+				</p>
+			{% endif %}
 
 			{% if contactEmail %}
 				<p class="text-center mb-4">
