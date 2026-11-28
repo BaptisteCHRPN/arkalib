@@ -48,6 +48,7 @@ class InstanceSettingsType extends AbstractType
             ->add('emailVerificationRequired', CheckboxType::class, [
                 'label' => 'Exiger la vérification de l\'adresse e-mail avant la première connexion',
                 'required' => false,
+                'help' => 'Si vous la réactivez après l\'avoir désactivée, les comptes non vérifiés ne pourront plus se connecter : ils devront redemander l\'e-mail de vérification depuis la page de connexion.',
             ])
             ->add('organizationCreationPolicy', EnumType::class, [
                 'class' => OrganizationCreationPolicy::class,

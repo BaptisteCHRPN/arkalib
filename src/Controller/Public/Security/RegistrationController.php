@@ -8,6 +8,7 @@ use App\Form\RegistrationFormType;
 use App\Form\ResendVerificationEmailFormType;
 use App\Repository\InvitationRepository;
 use App\Repository\UserRepository;
+use App\Security\EmailAuthenticator;
 use App\Security\EmailVerifier;
 use App\Service\InstanceSettingsProvider;
 use App\Service\InvitationService;
@@ -15,6 +16,7 @@ use App\Service\SenderAddress;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bridge\Twig\Mime\TemplatedEmail;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
@@ -40,6 +42,7 @@ class RegistrationController extends AbstractController
         UserPasswordHasherInterface $userPasswordHasher,
         EntityManagerInterface $entityManager,
         InvitationRepository $invitationRepository,
+        Security $security,
     ): Response {
         $settings = $this->instance->settings();
         $policy = $settings->getRegistrationPolicy();
@@ -80,6 +83,16 @@ class RegistrationController extends AbstractController
 
             $entityManager->persist($user);
             $entityManager->flush();
+
+            // Vérification non exigée : pas d'e-mail, la personne entre tout
+            // de suite. La connexion déclenche InvitationSubscriber, qui accepte
+            // l'invitation en attente comme l'aurait fait le lien de vérification.
+            if (!$settings->isEmailVerificationRequired()) {
+                $security->login($user, EmailAuthenticator::class, 'main');
+                $this->addFlash('success', 'Votre compte a été créé.');
+
+                return $this->redirectToRoute('app_dashboard');
+            }
 
             // generate a signed url and email it to the user
             $this->emailVerifier->sendEmailConfirmation(

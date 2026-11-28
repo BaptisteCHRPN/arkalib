@@ -105,7 +105,11 @@
 			</div>
 			<div class="card-body p-3 d-flex flex-column gap-2">
 
-				{% if organizationsWithoutAdmin is empty and counts.unverifiedUsers == 0 and staleInvitations == 0 %}
+				{# Non exigée, la vérification n'empêche personne d'entrer : un compte
+				   non vérifié n'est alors pas un problème à signaler. #}
+				{% set unverifiedToRaise = instance.settings.emailVerificationRequired ? counts.unverifiedUsers : 0 %}
+
+				{% if organizationsWithoutAdmin is empty and unverifiedToRaise == 0 and staleInvitations == 0 %}
 					<div class="attention-row attention-good d-flex align-items-center gap-2">
 						{{ ux_icon('lucide:check', {width: '16', height: '16', class: 'flex-shrink-0'}) }}
 						<span class="small">Rien à signaler.</span>
@@ -136,14 +140,14 @@
 					</div>
 				{% endif %}
 
-				{% if counts.unverifiedUsers > 0 %}
+				{% if unverifiedToRaise > 0 %}
 					<div class="attention-row attention-warning d-flex align-items-start gap-2">
 						{{ ux_icon('lucide:mail-question-mark', {width: '16', height: '16', class: 'flex-shrink-0 mt-1'}) }}
 						<div class="small">
 							<span class="fw-semibold">
-								{{ counts.unverifiedUsers }}
-								compte{{ counts.unverifiedUsers > 1 ? 's' : '' }}
-								non vérifié{{ counts.unverifiedUsers > 1 ? 's' : '' }}
+								{{ unverifiedToRaise }}
+								compte{{ unverifiedToRaise > 1 ? 's' : '' }}
+								non vérifié{{ unverifiedToRaise > 1 ? 's' : '' }}
 							</span>
 							<div class="mt-1">
 								Leur inscription n'a jamais été confirmée : la connexion leur est refusée.
