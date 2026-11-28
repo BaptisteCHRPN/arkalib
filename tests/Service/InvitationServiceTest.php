@@ -28,18 +28,18 @@ final class InvitationServiceTest extends TestCase
         ?InvitationRepository $invitationRepository = null,
         ?UserRepository $userRepository = null,
     ): InvitationService {
+        // Sans ligne de réglages : les valeurs par défaut (inscriptions
+        // ouvertes, expéditeur de `.env`).
+        $instance = new InstanceSettingsProvider($this->createStub(EntityManagerInterface::class), new NullLogger());
+
         return new InvitationService(
             $em ?? $this->createMock(EntityManagerInterface::class),
             $mailer ?? $this->createMock(MailerInterface::class),
             $urlGenerator ?? $this->createMock(UrlGeneratorInterface::class),
             $invitationRepository ?? $this->createMock(InvitationRepository::class),
             $userRepository ?? $this->createMock(UserRepository::class),
-            // Sans ligne de réglages, l'expéditeur est celui de `.env`.
-            new SenderAddress(
-                new InstanceSettingsProvider($this->createStub(EntityManagerInterface::class), new NullLogger()),
-                'noreply@arkalib.fr',
-                'Arkalib',
-            ),
+            new SenderAddress($instance, 'noreply@arkalib.fr', 'Arkalib'),
+            $instance,
         );
     }
 

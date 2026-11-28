@@ -2,11 +2,14 @@
 
 namespace App\Tests\Controller;
 
+use App\Entity\InstanceSettings;
 use App\Entity\Invitation;
 use App\Entity\Organization;
 use App\Entity\User;
 use App\Enum\OrganizationRole;
+use App\Enum\RegistrationPolicy;
 use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
 final class MemberInvitationControllerTest extends WebTestCase
@@ -233,5 +236,86 @@ final class MemberInvitationControllerTest extends WebTestCase
         $client->request('GET', '/' . $organization->getSlug() . '/invite');
 
         $this->assertResponseStatusCodeSame(403);
+    }
+
+    // ─── Selon la politique d'inscription de l'instance ───
+
+    /**
+     * Un administrateur d'association connecté, sur le formulaire d'invitation
+     * de son organisation, avec la politique d'inscription voulue.
+     */
+    private function openTheInviteFormUnder(RegistrationPolicy $policy, ?string $contactEmail = null): KernelBrowser
+    {
+        $client = static::createClient();
+        $em = static::getContainer()->get(EntityManagerInterface::class);
+
+        $admin = $this->makeUser('admin-asso@example.com');
+        $admin->setIsVerified(true);
+        $organization = $this->makeOrganization('Les Lilas', 'les-lilas');
+        $organization->addUser($admin, OrganizationRole::ADMIN);
+        $em->persist($admin);
+        $em->persist($organization);
+        $em->persist((new InstanceSettings())->setRegistrationPolicy($policy)->setContactEmail($contactEmail));
+        $em->flush();
+
+        $client->loginUser($admin);
+
+        return $client;
+    }
+
+    private function invite(KernelBrowser $client, string $email): void
+    {
+        $crawler = $client->request('GET', '/les-lilas/invite');
+        $client->submit($crawler->selectButton('Envoyer l\'invitation')->form([
+            'invitation[email]' => $email,
+        ]));
+    }
+
+    private function invitationsFor(string $email): array
+    {
+        return static::getContainer()->get(EntityManagerInterface::class)
+            ->getRepository(Invitation::class)->findBy(['email' => $email]);
+    }
+
+    /**
+     * Inscriptions fermées : sans compte, la personne invitée ne pourrait pas
+     * entrer. On le dit à celui qui invite, au lieu d'envoyer une invitation
+     * qui ne mènerait nulle part.
+     */
+    public function testWhenRegistrationIsClosedAnAddressWithoutAccountIsRefused(): void
+    {
+        $client = $this->openTheInviteFormUnder(RegistrationPolicy::CLOSED, 'contact@lilas.example');
+
+        $this->invite($client, 'sans-compte@example.com');
+
+        $this->assertEmailCount(0);
+        $this->assertSame([], $this->invitationsFor('sans-compte@example.com'));
+        $client->followRedirect();
+        $this->assertSelectorTextContains('body', 'les inscriptions sont fermées sur cette instance');
+        $this->assertSelectorTextContains('body', 'contact@lilas.example');
+    }
+
+    public function testWhenRegistrationIsClosedAnExistingAccountCanStillBeInvited(): void
+    {
+        $client = $this->openTheInviteFormUnder(RegistrationPolicy::CLOSED);
+        $em = static::getContainer()->get(EntityManagerInterface::class);
+        $em->persist($this->makeUser('deja-inscrite@example.com'));
+        $em->flush();
+
+        $this->invite($client, 'deja-inscrite@example.com');
+
+        $this->assertEmailCount(1);
+        $this->assertCount(1, $this->invitationsFor('deja-inscrite@example.com'));
+    }
+
+    /** Sur invitation, le lien permet justement de créer le compte. */
+    public function testOnInvitationOnlyAnAddressWithoutAccountIsInvited(): void
+    {
+        $client = $this->openTheInviteFormUnder(RegistrationPolicy::INVITATION);
+
+        $this->invite($client, 'sans-compte@example.com');
+
+        $this->assertEmailCount(1);
+        $this->assertCount(1, $this->invitationsFor('sans-compte@example.com'));
     }
 }

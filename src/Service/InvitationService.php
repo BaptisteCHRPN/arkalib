@@ -7,6 +7,7 @@ use App\Entity\Invitation;
 use App\Entity\Organization;
 use App\Entity\User;
 use App\Enum\OrganizationRole;
+use App\Enum\RegistrationPolicy;
 use App\Repository\InvitationRepository;
 use App\Repository\UserRepository;
 use Doctrine\ORM\EntityManagerInterface;
@@ -23,6 +24,7 @@ class InvitationService
         private InvitationRepository $invitationRepository,
         private UserRepository $userRepository,
         private SenderAddress $sender,
+        private InstanceSettingsProvider $instance,
     ) {}
 
     /**
@@ -47,6 +49,20 @@ class InvitationService
         // Si oui ET qu'il est déjà dans l'orga → inutile d'inviter
         if ($existingUser && $existingUser->getOrganizations()->contains($organisation)) {
             throw new \LogicException('Cet utilisateur est déjà membre de cette organisation.');
+        }
+
+        // ── Vérification 1 bis : pourra-t-il entrer ? ──
+        // Inscriptions fermées, sans compte : le lien mènerait à la page de
+        // refus. Mieux vaut le dire à celui qui invite, et ne rien envoyer.
+        $settings = $this->instance->settings();
+        if (!$existingUser && RegistrationPolicy::CLOSED === $settings->getRegistrationPolicy()) {
+            $contact = $settings->getContactEmail();
+            throw new \LogicException(
+                'Cette personne n\'a pas de compte, et les inscriptions sont fermées sur cette instance. '
+                . 'Demandez à un administrateur de l\'instance de lui en créer un'
+                . ($contact ? sprintf(' (%s)', $contact) : '')
+                . ', puis invitez-la.'
+            );
         }
 
         // ── Vérification 2 : y a-t-il déjà une invitation en attente ? ──
