@@ -6,6 +6,7 @@ use App\Entity\User;
 use App\Form\ChangeEmailFormType;
 use App\Form\UserType;
 use App\Service\AccountAnonymizer;
+use App\Service\SenderAddress;
 use DateTimeImmutable;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bridge\Twig\Mime\TemplatedEmail;
@@ -14,8 +15,6 @@ use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Mailer\MailerInterface;
-use Symfony\Component\Mime\Address;
-use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
@@ -79,8 +78,7 @@ final class MemberUserController extends AbstractController
         User $user,
         MailerInterface $mailer,
         EntityManagerInterface $entityManager,
-        #[Autowire(param: 'mailer_from_address')] string $mailerFromAddress,
-        #[Autowire(param: 'mailer_from_name')] string $mailerFromName,
+        SenderAddress $sender,
     ): Response {
 
         if ($this->getUser() !== $user) {
@@ -108,7 +106,7 @@ final class MemberUserController extends AbstractController
             );
 
             $email = (new TemplatedEmail())
-                ->from(new Address($mailerFromAddress, $mailerFromName))
+                ->from($sender->address())
                 ->to($newEmail)
                 ->subject('Confirmez votre nouvelle adresse email')
                 ->htmlTemplate('member/user/change_email.html.twig')

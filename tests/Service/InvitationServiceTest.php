@@ -8,9 +8,12 @@ use App\Entity\User;
 use App\Enum\OrganizationRole;
 use App\Repository\InvitationRepository;
 use App\Repository\UserRepository;
+use App\Service\InstanceSettingsProvider;
 use App\Service\InvitationService;
+use App\Service\SenderAddress;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\TestCase;
+use Psr\Log\NullLogger;
 use Symfony\Bridge\Twig\Mime\TemplatedEmail;
 use Symfony\Component\Mailer\MailerInterface;
 use Symfony\Component\Mime\RawMessage;
@@ -31,8 +34,12 @@ final class InvitationServiceTest extends TestCase
             $urlGenerator ?? $this->createMock(UrlGeneratorInterface::class),
             $invitationRepository ?? $this->createMock(InvitationRepository::class),
             $userRepository ?? $this->createMock(UserRepository::class),
-            'noreply@arkalib.fr',
-            'Arkalib',
+            // Sans ligne de réglages, l'expéditeur est celui de `.env`.
+            new SenderAddress(
+                new InstanceSettingsProvider($this->createStub(EntityManagerInterface::class), new NullLogger()),
+                'noreply@arkalib.fr',
+                'Arkalib',
+            ),
         );
     }
 

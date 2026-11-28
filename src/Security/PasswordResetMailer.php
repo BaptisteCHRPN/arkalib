@@ -3,10 +3,9 @@
 namespace App\Security;
 
 use App\Entity\User;
+use App\Service\SenderAddress;
 use Symfony\Bridge\Twig\Mime\TemplatedEmail;
-use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\Mailer\MailerInterface;
-use Symfony\Component\Mime\Address;
 use SymfonyCasts\Bundle\ResetPassword\Exception\ResetPasswordExceptionInterface;
 use SymfonyCasts\Bundle\ResetPassword\Model\ResetPasswordToken;
 use SymfonyCasts\Bundle\ResetPassword\ResetPasswordHelperInterface;
@@ -30,8 +29,7 @@ class PasswordResetMailer
     public function __construct(
         private ResetPasswordHelperInterface $resetPasswordHelper,
         private MailerInterface $mailer,
-        #[Autowire(param: 'mailer_from_address')] private string $mailerFromAddress,
-        #[Autowire(param: 'mailer_from_name')] private string $mailerFromName,
+        private SenderAddress $sender,
     ) {}
 
     /**
@@ -65,7 +63,7 @@ class PasswordResetMailer
 
         $this->mailer->send(
             (new TemplatedEmail())
-                ->from(new Address($this->mailerFromAddress, $this->mailerFromName))
+                ->from($this->sender->address())
                 ->to((string) $user->getEmail())
                 ->subject($subject)
                 ->htmlTemplate($template)

@@ -2,7 +2,8 @@ twig:
     file_name_pattern: '*.twig'
     form_themes: ['bootstrap_5_layout.html.twig']
     globals:
-        mailer_from_address: '%mailer_from_address%'
+        # L'expéditeur des e-mails : {{ mail_sender.address.address }}.
+        mail_sender: '@App\Service\SenderAddress'
         public_showcase_enabled: '%public_showcase_enabled%'
         # Paramètres de l'instance : {{ instance.settings.tagline }}. Le service
         # ne lit la base qu'au premier appel, pas à chaque rendu.

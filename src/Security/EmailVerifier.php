@@ -3,12 +3,11 @@
 namespace App\Security;
 
 use App\Entity\User;
+use App\Service\SenderAddress;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bridge\Twig\Mime\TemplatedEmail;
-use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Mailer\MailerInterface;
-use Symfony\Component\Mime\Address;
 use SymfonyCasts\Bundle\VerifyEmail\Exception\VerifyEmailExceptionInterface;
 use SymfonyCasts\Bundle\VerifyEmail\VerifyEmailHelperInterface;
 
@@ -18,8 +17,7 @@ class EmailVerifier
         private VerifyEmailHelperInterface $verifyEmailHelper,
         private MailerInterface $mailer,
         private EntityManagerInterface $entityManager,
-        #[Autowire(param: 'mailer_from_address')] private string $mailerFromAddress = '',
-        #[Autowire(param: 'mailer_from_name')] private string $mailerFromName = '',
+        private SenderAddress $sender,
     ) {
     }
 
@@ -36,7 +34,7 @@ class EmailVerifier
             'app_verify_email',
             $user,
             (new TemplatedEmail())
-                ->from(new Address($this->mailerFromAddress, $this->mailerFromName))
+                ->from($this->sender->address())
                 ->to((string) $user->getEmail())
                 ->subject('Veuillez vérifier votre email')
                 ->htmlTemplate('public/registration/confirmation_email.html.twig')
