@@ -68,6 +68,7 @@ final class InstanceSettingsTest extends TestCase
         $this->assertSame('Fermées', RegistrationPolicy::CLOSED->label());
 
         $this->assertSame('Tous les membres', OrganizationCreationPolicy::EVERYONE->label());
-        $this->assertSame('Les administrateurs uniquement', OrganizationCreationPolicy::ADMINS->label());
+        // « de l'instance » : pas les administrateurs d'une association.
+        $this->assertSame('Les administrateurs de l\'instance uniquement', OrganizationCreationPolicy::INSTANCE_ADMINS->label());
     }
 }

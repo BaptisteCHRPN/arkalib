@@ -62,6 +62,7 @@ class InstanceSettingsType extends AbstractType
             ->add('organizationCreationPolicy', EnumType::class, [
                 'class' => OrganizationCreationPolicy::class,
                 'label' => 'Création d\'organisations',
+                'help' => 'Administrateurs de l\'instance : les comptes ayant accès au back-office, pas les administrateurs d\'une association.',
                 'expanded' => true,
                 'choice_label' => static fn (OrganizationCreationPolicy $policy): string => $policy->label(),
             ])

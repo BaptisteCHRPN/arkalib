@@ -88,6 +88,33 @@ final class AdminSettingsControllerTest extends WebTestCase
         $this->assertSelectorExists('input[name="instance_settings[emailVerificationRequired]"][checked]');
     }
 
+    /**
+     * Deux sortes d'administrateurs coexistent : ceux de l'instance (le
+     * back-office) et ceux de chaque association. Le réglage vise les premiers,
+     * la page doit le dire sans ambiguïté.
+     */
+    public function testOrganizationCreationNamesTheInstanceAdministrators(): void
+    {
+        $this->loginAsAdmin();
+
+        $this->client->request('GET', self::URL);
+
+        $this->assertSelectorTextContains('form', 'Les administrateurs de l\'instance uniquement');
+        $this->assertSelectorTextContains('form', 'pas les administrateurs d\'une association');
+    }
+
+    /**
+     * Provisoire : à retirer au bloc 2, quand les politiques seront appliquées.
+     */
+    public function testThePageWarnsThatAccessPoliciesAreNotAppliedYet(): void
+    {
+        $this->loginAsAdmin();
+
+        $this->client->request('GET', self::URL);
+
+        $this->assertSelectorTextContains('.alert-warning', 'pas encore appliquée');
+    }
+
     public function testSavingStoresTheSettings(): void
     {
         $this->loginAsAdmin();
@@ -99,7 +126,7 @@ final class AdminSettingsControllerTest extends WebTestCase
             'instance_settings[timezone]' => 'America/Martinique',
             'instance_settings[registrationPolicy]' => 'invitation',
             'instance_settings[emailVerificationRequired]' => false,
-            'instance_settings[organizationCreationPolicy]' => 'admins',
+            'instance_settings[organizationCreationPolicy]' => 'instance_admins',
             'instance_settings[senderName]' => 'Les Lilas',
             'instance_settings[senderEmail]' => 'noreply@lilas.example',
         ]);
@@ -116,7 +143,7 @@ final class AdminSettingsControllerTest extends WebTestCase
         $this->assertSame('America/Martinique', $settings->getTimezone());
         $this->assertSame(RegistrationPolicy::INVITATION, $settings->getRegistrationPolicy());
         $this->assertFalse($settings->isEmailVerificationRequired());
-        $this->assertSame(OrganizationCreationPolicy::ADMINS, $settings->getOrganizationCreationPolicy());
+        $this->assertSame(OrganizationCreationPolicy::INSTANCE_ADMINS, $settings->getOrganizationCreationPolicy());
         $this->assertSame('Les Lilas', $settings->getSenderName());
         $this->assertSame('noreply@lilas.example', $settings->getSenderEmail());
     }

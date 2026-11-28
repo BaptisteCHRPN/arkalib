@@ -47,6 +47,11 @@
 					<h2 class="fw-semibold text-dark fs-6 mb-0">Politique d'accès</h2>
 				</div>
 				<div class="card-body p-4">
+					{# Provisoire : à retirer quand le bloc 2 appliquera ces politiques. #}
+					<div class="alert alert-warning small mb-4" role="status">
+						Politique d'accès enregistrée mais pas encore appliquée : pour l'instant, tout le monde
+						peut s'inscrire et créer une organisation, quels que soient ces réglages.
+					</div>
 					{{ form_row(form.registrationPolicy) }}
 					{{ form_row(form.emailVerificationRequired) }}
 					{{ form_row(form.organizationCreationPolicy) }}
