@@ -12,9 +12,7 @@ use App\Security\EmailAuthenticator;
 use App\Security\EmailVerifier;
 use App\Service\InstanceSettingsProvider;
 use App\Service\InvitationService;
-use App\Service\SenderAddress;
 use Doctrine\ORM\EntityManagerInterface;
-use Symfony\Bridge\Twig\Mime\TemplatedEmail;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\HttpFoundation\Request;
@@ -31,7 +29,6 @@ class RegistrationController extends AbstractController
 
     public function __construct(
         private EmailVerifier $emailVerifier,
-        private SenderAddress $sender,
         private InstanceSettingsProvider $instance,
     ) {}
 
@@ -94,16 +91,7 @@ class RegistrationController extends AbstractController
                 return $this->redirectToRoute('app_dashboard');
             }
 
-            // generate a signed url and email it to the user
-            $this->emailVerifier->sendEmailConfirmation(
-                'app_verify_email',
-                $user,
-                (new TemplatedEmail())
-                    ->from($this->sender->address())
-                    ->to((string) $user->getEmail())
-                    ->subject('Veuillez confirmation votre email')
-                    ->htmlTemplate('public/registration/confirmation_email.html.twig')
-            );
+            $this->emailVerifier->sendVerificationEmailTo($user);
 
             $request->getSession()->set('registration_pending_email', $user->getEmail());
 
@@ -188,15 +176,7 @@ class RegistrationController extends AbstractController
             $user = $userRepository->findOneBy(['email' => $email]);
 
             if ($user && !$user->isVerified()) {
-                $this->emailVerifier->sendEmailConfirmation(
-                    'app_verify_email',
-                    $user,
-                    (new TemplatedEmail())
-                        ->from($this->sender->address())
-                        ->to((string) $user->getEmail())
-                        ->subject('Veuillez vérifier votre email')
-                        ->htmlTemplate('public/registration/confirmation_email.html.twig')
-                );
+                $this->emailVerifier->sendVerificationEmailTo($user);
             }
             $this->addFlash('success', 'L\'email de vérification à été envoyé avec succès. Veuillez vérifier votre messagerie.');
 

@@ -36,7 +36,7 @@ class EmailVerifier
             (new TemplatedEmail())
                 ->from($this->sender->address())
                 ->to((string) $user->getEmail())
-                ->subject('Veuillez vérifier votre email')
+                ->subject('Confirmez votre adresse e-mail')
                 ->htmlTemplate('public/registration/confirmation_email.html.twig')
         );
     }
