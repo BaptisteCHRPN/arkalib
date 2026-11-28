@@ -45,9 +45,11 @@
 								<span class="text-light opacity-50 small text-uppercase fw-semibold" style="letter-spacing: 0.05em;">
 									Mes organisations
 								</span>
-								<a href="{{ path('app_membre_organization_new') }}" class="text-light opacity-50" title="Nouvelle organisation">
-									{{ ux_icon('ic:round-plus', {'class': 'text-light', 'style': 'width: 18px; height: 18px;'}) }}
-								</a>
+								{% if is_granted('ORGANIZATION_CREATE') %}
+									<a href="{{ path('app_membre_organization_new') }}" class="text-light opacity-50" title="Nouvelle organisation">
+										{{ ux_icon('ic:round-plus', {'class': 'text-light', 'style': 'width: 18px; height: 18px;'}) }}
+									</a>
+								{% endif %}
 							</div>
 						</li>
 						{% for organization in app.user.organizations %}
@@ -73,12 +75,14 @@
 								</span>
 							</div>
 						</li>
-						<li class="nav-item mb-1">
-							<a href="{{ path('app_membre_organization_new') }}" class="nav-link text-white opacity-75 py-2 px-3 d-flex align-items-center">
-								{{ ux_icon('ic:round-plus', {'class': 'me-2', 'style': 'width: 18px; height: 18px;'}) }}
-								<span class="small">Créer une organisation</span>
-							</a>
-						</li>
+						{% if is_granted('ORGANIZATION_CREATE') %}
+							<li class="nav-item mb-1">
+								<a href="{{ path('app_membre_organization_new') }}" class="nav-link text-white opacity-75 py-2 px-3 d-flex align-items-center">
+									{{ ux_icon('ic:round-plus', {'class': 'me-2', 'style': 'width: 18px; height: 18px;'}) }}
+									<span class="small">Créer une organisation</span>
+								</a>
+							</li>
+						{% endif %}
 					{% endif %}
 
 					{# Admin #}

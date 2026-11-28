@@ -64,7 +64,11 @@
 								</svg>
 							</div>
 							<h5 class="mb-3">Aucune organisation</h5>
-							<p class="text-secondary mb-4">Vous n'êtes membre d'aucune organisation pour le moment.<br>Créez-en une nouvelle ou rejoignez une organisation existante.</p>
+							{% if is_granted('ORGANIZATION_CREATE') %}
+								<p class="text-secondary mb-4">Vous n'êtes membre d'aucune organisation pour le moment.<br>Créez-en une nouvelle ou rejoignez une organisation existante.</p>
+							{% else %}
+								<p class="text-secondary mb-4">Vous n'êtes membre d'aucune organisation pour le moment.<br>Demandez à une organisation de vous inviter.</p>
+							{% endif %}
 						</div>
 					</div>
 				</div>
@@ -72,11 +76,13 @@
 		{% endif %}
 
 
-		<div class="d-flex flex-column flex-sm-row gap-3 justify-content-center mt-4">
-			<a class="btn btn-primary px-4" href="{{ path('app_membre_organization_new') }}">
-				<i class="bi bi-plus-circle me-2"></i>
-				Créer une nouvelle organisation
-			</a>
-		</div>
+		{% if is_granted('ORGANIZATION_CREATE') %}
+			<div class="d-flex flex-column flex-sm-row gap-3 justify-content-center mt-4">
+				<a class="btn btn-primary px-4" href="{{ path('app_membre_organization_new') }}">
+					<i class="bi bi-plus-circle me-2"></i>
+					Créer une nouvelle organisation
+				</a>
+			</div>
+		{% endif %}
 	</div>
 {% endblock %}

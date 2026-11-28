@@ -7,6 +7,7 @@ use App\Entity\Organization;
 use App\Enum\OrganizationRole;
 use App\Form\OrganizationType;
 use App\Repository\OrganizationRepository;
+use App\Security\Voter\OrganizationCreationVoter;
 use App\Security\Voter\OrganizationVoter;
 use App\Service\BudgetBalanceCalculator;
 use Doctrine\ORM\EntityManagerInterface;
@@ -32,7 +33,7 @@ final class MemberOrganizationController extends AbstractController
     //         'organizations' => $organizations,
     //     ]);
     // }
-    #[IsGranted('ROLE_USER')]
+    #[IsGranted(OrganizationCreationVoter::CREATE)]
     #[Route('/organisation/new', name: 'app_membre_organization_new', methods: ['GET', 'POST'])]
     public function new(Request $request, EntityManagerInterface $entityManager, SluggerInterface $slugger): Response
     {
