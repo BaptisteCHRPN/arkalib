@@ -15,7 +15,7 @@ use Symfony\Contracts\Service\ResetInterface;
  * instance neuve aux valeurs par défaut, qui n'est pas enregistrée pour autant.
  * Ainsi personne n'a à se demander « et si la ligne manque ? ».
  *
- * Exposé à Twig sous le nom `instance` : `{{ instance.settings.name }}`.
+ * Exposé à Twig sous le nom `instance` : `{{ instance.settings.tagline }}`.
  * La lecture n'a lieu qu'au premier appel, une fois par requête. reset() est
  * appelé par Symfony entre deux requêtes d'un même processus.
  */

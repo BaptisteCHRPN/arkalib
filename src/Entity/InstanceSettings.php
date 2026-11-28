@@ -15,6 +15,10 @@ use Symfony\Component\Validator\Constraints as Assert;
  * Le technique (base, serveur d'e-mails, secret) reste dans `.env.local` :
  * ici ne vit que ce qu'un administrateur peut régler depuis une page web.
  *
+ * Le nom n'en fait pas partie : une instance reste « Arkalib », on ne
+ * rebaptise pas le logiciel. Le fuseau horaire non plus, tant que rien ne
+ * l'applique aux dates affichées.
+ *
  * Une seule ligne par instance. L'identifiant est fixé plutôt que généré : une
  * seconde insertion échoue sur la clé primaire au lieu de créer un doublon
  * qu'il faudrait ensuite départager. Tant que la ligne n'existe pas, on lit
@@ -33,11 +37,6 @@ class InstanceSettings
     #[ORM\Column]
     private int $id = self::SINGLETON_ID;
 
-    #[ORM\Column(length: 100)]
-    #[Assert\NotBlank(message: 'Donnez un nom à l\'instance.')]
-    #[Assert\Length(max: 100, maxMessage: 'Le nom ne doit pas dépasser {{ limit }} caractères.')]
-    private string $name = 'Arkalib';
-
     /** Le slogan du panneau des pages de compte (auth_base.html.twig). */
     #[ORM\Column(length: 255)]
     #[Assert\NotBlank(message: 'Le slogan ne peut pas être vide.')]
@@ -48,11 +47,6 @@ class InstanceSettings
     #[Assert\Email(message: 'Cette adresse e-mail n\'est pas valide.')]
     #[Assert\Length(max: 180)]
     private ?string $contactEmail = null;
-
-    #[ORM\Column(length: 64)]
-    #[Assert\NotBlank]
-    #[Assert\Timezone(message: 'Ce fuseau horaire n\'existe pas.')]
-    private string $timezone = 'Europe/Paris';
 
     #[ORM\Column(length: 20, enumType: RegistrationPolicy::class)]
     private RegistrationPolicy $registrationPolicy = RegistrationPolicy::OPEN;
@@ -83,18 +77,6 @@ class InstanceSettings
         return $this->id;
     }
 
-    public function getName(): string
-    {
-        return $this->name;
-    }
-
-    public function setName(string $name): static
-    {
-        $this->name = $name;
-
-        return $this;
-    }
-
     public function getTagline(): string
     {
         return $this->tagline;
@@ -115,18 +97,6 @@ class InstanceSettings
     public function setContactEmail(?string $contactEmail): static
     {
         $this->contactEmail = $contactEmail;
-
-        return $this;
-    }
-
-    public function getTimezone(): string
-    {
-        return $this->timezone;
-    }
-
-    public function setTimezone(string $timezone): static
-    {
-        $this->timezone = $timezone;
 
         return $this;
     }

@@ -82,10 +82,23 @@ final class AdminSettingsControllerTest extends WebTestCase
         $this->client->request('GET', self::URL);
 
         $this->assertResponseIsSuccessful();
-        $this->assertInputValueSame('instance_settings[name]', 'Arkalib');
         $this->assertInputValueSame('instance_settings[tagline]', 'Les budgets de votre association, sans jargon comptable.');
         $this->assertSelectorExists('input[name="instance_settings[registrationPolicy]"][value="open"][checked]');
         $this->assertSelectorExists('input[name="instance_settings[emailVerificationRequired]"][checked]');
+    }
+
+    /**
+     * Le nom reste celui d'Arkalib : on ne rebaptise pas le logiciel.
+     * Le fuseau horaire est reporté, faute d'être appliqué aux dates.
+     */
+    public function testTheNameAndTheTimezoneAreNotSettable(): void
+    {
+        $this->loginAsAdmin();
+
+        $this->client->request('GET', self::URL);
+
+        $this->assertSelectorNotExists('[name="instance_settings[name]"]');
+        $this->assertSelectorNotExists('[name="instance_settings[timezone]"]');
     }
 
     /**
@@ -120,10 +133,8 @@ final class AdminSettingsControllerTest extends WebTestCase
         $this->loginAsAdmin();
 
         $this->submit([
-            'instance_settings[name]' => 'Compta des Lilas',
             'instance_settings[tagline]' => 'Les comptes du quartier, en clair.',
             'instance_settings[contactEmail]' => 'contact@lilas.example',
-            'instance_settings[timezone]' => 'America/Martinique',
             'instance_settings[registrationPolicy]' => 'invitation',
             'instance_settings[emailVerificationRequired]' => false,
             'instance_settings[organizationCreationPolicy]' => 'instance_admins',
@@ -137,10 +148,8 @@ final class AdminSettingsControllerTest extends WebTestCase
 
         $settings = $this->storedSettings();
         $this->assertNotNull($settings, 'le premier enregistrement crée la ligne');
-        $this->assertSame('Compta des Lilas', $settings->getName());
         $this->assertSame('Les comptes du quartier, en clair.', $settings->getTagline());
         $this->assertSame('contact@lilas.example', $settings->getContactEmail());
-        $this->assertSame('America/Martinique', $settings->getTimezone());
         $this->assertSame(RegistrationPolicy::INVITATION, $settings->getRegistrationPolicy());
         $this->assertFalse($settings->isEmailVerificationRequired());
         $this->assertSame(OrganizationCreationPolicy::INSTANCE_ADMINS, $settings->getOrganizationCreationPolicy());
@@ -160,11 +169,11 @@ final class AdminSettingsControllerTest extends WebTestCase
         $this->entityManager->flush();
         $this->loginAsAdmin();
 
-        $this->submit(['instance_settings[name]' => 'Nouveau nom']);
+        $this->submit(['instance_settings[tagline]' => 'Nouveau slogan.']);
 
         $this->assertResponseRedirects(self::URL, 303);
         $settings = $this->storedSettings();
-        $this->assertSame('Nouveau nom', $settings->getName());
+        $this->assertSame('Nouveau slogan.', $settings->getTagline());
         // À la seconde près : la base ne garde pas les microsecondes.
         $this->assertSame($installedAt->format('Y-m-d H:i:s'), $settings->getInstalledAt()?->format('Y-m-d H:i:s'));
     }
@@ -190,12 +199,12 @@ final class AdminSettingsControllerTest extends WebTestCase
         $this->loginAsAdmin();
 
         $this->submit([
-            'instance_settings[name]' => '',
+            'instance_settings[tagline]' => '',
             'instance_settings[contactEmail]' => 'pas-une-adresse',
         ]);
 
         $this->assertResponseStatusCodeSame(422);
-        $this->assertSelectorTextContains('form', 'Donnez un nom à l\'instance.');
+        $this->assertSelectorTextContains('form', 'Le slogan ne peut pas être vide.');
         $this->assertSelectorTextContains('form', 'Cette adresse e-mail n\'est pas valide.');
         $this->assertNull($this->storedSettings());
     }
@@ -204,7 +213,7 @@ final class AdminSettingsControllerTest extends WebTestCase
     {
         $this->loginAsAdmin();
 
-        $this->submit(['instance_settings[name]' => 'Compta des Lilas']);
+        $this->submit(['instance_settings[tagline]' => 'Les comptes du quartier, en clair.']);
 
         $logs = static::getContainer()->get(AdminActionLogRepository::class)->findRecent();
         $this->assertCount(1, $logs);

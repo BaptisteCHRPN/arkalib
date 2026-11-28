@@ -18,10 +18,8 @@ final class InstanceSettingsTest extends TestCase
     {
         $settings = new InstanceSettings();
 
-        $this->assertSame('Arkalib', $settings->getName());
         $this->assertSame('Les budgets de votre association, sans jargon comptable.', $settings->getTagline());
         $this->assertNull($settings->getContactEmail());
-        $this->assertSame('Europe/Paris', $settings->getTimezone());
 
         $this->assertSame(RegistrationPolicy::OPEN, $settings->getRegistrationPolicy());
         $this->assertTrue($settings->isEmailVerificationRequired());

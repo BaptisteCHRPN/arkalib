@@ -29,18 +29,18 @@ final class InstanceSettingsProviderTest extends KernelTestCase
     {
         $settings = $this->provider->settings();
 
-        $this->assertSame('Arkalib', $settings->getName());
+        $this->assertSame('Les budgets de votre association, sans jargon comptable.', $settings->getTagline());
         $this->assertFalse($this->entityManager->contains($settings), 'lire ne doit rien enregistrer');
         $this->assertNull($this->entityManager->find(InstanceSettings::class, InstanceSettings::SINGLETON_ID));
     }
 
     public function testTheStoredRowIsRead(): void
     {
-        $this->entityManager->persist((new InstanceSettings())->setName('Compta des Lilas'));
+        $this->entityManager->persist((new InstanceSettings())->setTagline('Les comptes du quartier, en clair.'));
         $this->entityManager->flush();
         $this->entityManager->clear();
 
-        $this->assertSame('Compta des Lilas', $this->provider->settings()->getName());
+        $this->assertSame('Les comptes du quartier, en clair.', $this->provider->settings()->getTagline());
     }
 
     /**
@@ -60,12 +60,12 @@ final class InstanceSettingsProviderTest extends KernelTestCase
     {
         $before = $this->provider->settings();
 
-        $this->entityManager->persist((new InstanceSettings())->setName('Nouveau nom'));
+        $this->entityManager->persist((new InstanceSettings())->setTagline('Nouveau slogan.'));
         $this->entityManager->flush();
         $this->provider->reset();
 
         $this->assertNotSame($before, $this->provider->settings());
-        $this->assertSame('Nouveau nom', $this->provider->settings()->getName());
+        $this->assertSame('Nouveau slogan.', $this->provider->settings()->getTagline());
     }
 
     /**
@@ -84,6 +84,6 @@ final class InstanceSettingsProviderTest extends KernelTestCase
 
         $provider = new InstanceSettingsProvider($entityManager, new NullLogger());
 
-        $this->assertSame('Arkalib', $provider->settings()->getName());
+        $this->assertSame('Les budgets de votre association, sans jargon comptable.', $provider->settings()->getTagline());
     }
 }

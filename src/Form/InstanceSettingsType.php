@@ -10,7 +10,6 @@ use Symfony\Component\Form\Extension\Core\Type\CheckboxType;
 use Symfony\Component\Form\Extension\Core\Type\EmailType;
 use Symfony\Component\Form\Extension\Core\Type\EnumType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
-use Symfony\Component\Form\Extension\Core\Type\TimezoneType;
 use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 
@@ -28,11 +27,6 @@ class InstanceSettingsType extends AbstractType
             // ─── Identité ───
             // `empty_data` : un champ vidé arrive en null, que les setters
             // typés `string` refuseraient avant que NotBlank ait pu le dire.
-            ->add('name', TextType::class, [
-                'label' => 'Nom de l\'instance',
-                'empty_data' => '',
-                'help' => 'Affiché dans les titres des pages et dans les e-mails.',
-            ])
             ->add('tagline', TextType::class, [
                 'label' => 'Slogan',
                 'empty_data' => '',
@@ -42,10 +36,6 @@ class InstanceSettingsType extends AbstractType
                 'label' => 'E-mail de contact',
                 'required' => false,
                 'help' => 'L\'adresse à laquelle les utilisateurs peuvent joindre l\'exploitant de l\'instance.',
-            ])
-            ->add('timezone', TimezoneType::class, [
-                'label' => 'Fuseau horaire',
-                'preferred_choices' => ['Europe/Paris'],
             ])
 
             // ─── Politique d'accès ───
