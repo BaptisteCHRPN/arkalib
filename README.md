@@ -17,12 +17,24 @@
 ## Pré-requis
 Avant d'installer Arkalib, assurez-vous de disposer de :
 
-- **PHP** >= 8.2 avec les extensions : `pdo`, `pdo_mysql`, `intl`, `mbstring`, `xml`, `fileinfo`
+- **PHP** >= 8.2 avec les extensions : `ctype`, `iconv`, `pdo`, `pdo_mysql`, `intl`, `mbstring`, `xml`, `fileinfo`
 - **Composer** >= 2.x
 - **MySQL** >= 9.1.0
 - **Symfony CLI** (optionnel mais recommandé)
 
+L'assistant d'installation (étape 8) revérifie la version de PHP, les extensions
+indispensables, l'accès en écriture au dossier `var/`, la base de données et les
+migrations.
+
 ## Installation
+
+L'installation se fait en deux temps :
+
+1. **Sur le serveur, en ligne de commande** (étapes 1 à 7) : le code, les dépendances,
+   le fichier `.env.local` et la base de données.
+2. **Dans le navigateur** (étape 8) : un assistant règle l'instance et crée le premier
+   compte administrateur. Tant qu'il n'est pas terminé, toutes les pages renvoient vers lui.
+
 ### 1. Cloner le dépôt
 
 ```bash
@@ -47,20 +59,33 @@ cp .env .env.local
 Éditez `.env.local` et renseignez au minimum :
 
 ```dotenv
-APP_ENV=dev
+# « prod » sur une instance réelle. « dev » demande les dépendances de
+# développement : retirez alors --no-dev de l'étape 2.
+APP_ENV=prod
 APP_SECRET=votre_secret_ici
 
 # URL publique de l'instance : sert à générer les liens absolus
 # (invitation, confirmation d'e-mail) hors contexte HTTP.
 DEFAULT_URI=http://localhost:8000
 
-DATABASE_URL="mysql://utilisateur:motdepasse@127.0.0.1:3306/arkalib?serverVersion=8.0"
+DATABASE_URL="mysql://utilisateur:motdepasse@127.0.0.1:3306/arkalib?serverVersion=9.1.0&charset=utf8mb4"
 
+# Serveur d'envoi des e-mails.
 MAILER_DSN=smtp://localhost:1025
-MAILER_FROM_ADDRESS=noreply@example.org
+
+# Expéditeur par défaut, utilisé tant que l'assistant ou le back-office
+# n'en définit pas un autre.
+MAILER_FROM_ADDRESS=noreply@mondomaine.tld
 MAILER_FROM_NAME=Arkalib
 
+# Pages de présentation publiques (accueil, à propos) : 0 = désactivées,
+# « / » renvoie alors vers la connexion ou le tableau de bord.
+PUBLIC_SHOWCASE_ENABLED=0
 ```
+
+Ces valeurs sont techniques et propres au serveur : elles ne se modifient jamais depuis
+l'application. Les réglages de l'instance (inscriptions, expéditeur des e-mails…) se
+font, eux, dans l'assistant de l'étape 8.
 
 ### 4. Créer la base de données et appliquer les migrations
 
@@ -81,46 +106,7 @@ php bin/console cache:clear
 php bin/console cache:warmup
 ```
 
-### 7. Créer un utilisateur en ligne de commande
-
-La commande `app:create-user` crée un compte de n'importe quel type, sans passer par
-le formulaire d'inscription ni par l'e-mail de confirmation :
-
-```bash
-php bin/console app:create-user <email> <motdepasse> [vérifié] [rôle]
-```
-
-| Argument | Obligatoire | Défaut | Valeurs |
-|---|---|---|---|
-| email | oui | — | une adresse valide, non déjà utilisée |
-| mot de passe | oui | — | en clair, il est haché avant enregistrement |
-| vérifié | non | `true` | `true` / `false` |
-| rôle | non | `ROLE_USER` | `ROLE_USER`, `ROLE_ADMIN` |
-
-Les deux derniers arguments étant optionnels, cette forme courte crée un membre
-standard, vérifié et prêt à se connecter :
-
-```bash
-php bin/console app:create-user membre@mondomaine.tld 'MotDePasse123'
-```
-
-Et la forme complète permet de choisir le rôle — c'est ainsi que se crée le premier
-administrateur, l'inscription publique ne produisant que des comptes standards :
-
-```bash
-php bin/console app:create-user admin@mondomaine.tld 'MotDePasse123' true ROLE_ADMIN
-```
-
-Le troisième argument correspond au champ `isVerified` de l'entité `User`. À `true`,
-le compte est immédiatement utilisable sans confirmation d'adresse, ce qui est utile
-tant que le mailer n'est pas configuré. À `false`, le compte est créé mais la
-connexion restera bloquée jusqu'à validation de l'e-mail — pratique pour reproduire
-ce cas en test.
-
-> Le mot de passe étant passé en clair, il reste inscrit dans l'historique de votre
-> terminal. Pensez à le changer après la première connexion sur une instance exposée.
-
-### 8. Lancer le serveur de développement
+### 7. Lancer le serveur de développement
 ```bash
 # Avec Symfony CLI
 symfony serve
@@ -131,20 +117,95 @@ php -S localhost:8000 -t public/
 
 L'application est accessible sur [http://localhost:8000](http://localhost:8000).
 
+### 8. Terminer l'installation dans le navigateur
+
+**a. Obtenir un jeton d'installation**, sur le serveur :
+
+```bash
+php bin/console arkalib:install
+```
+
+La commande affiche un jeton à usage unique. Il prouve que la personne qui installe a
+accès au serveur : sans lui, n'importe quel visiteur arrivé le premier pourrait prendre
+la main sur l'instance.
+
+- Seule son empreinte est conservée, dans `var/installation_token`.
+- Relancer la commande en génère un nouveau et invalide le précédent.
+- Une fois l'instance installée, la commande refuse de s'exécuter.
+
+**b. Ouvrir `/installation`** (par exemple [http://localhost:8000/installation](http://localhost:8000/installation)),
+coller le jeton, puis suivre les écrans :
+
+| Étape | Écran | Contenu |
+|---|---|---|
+| 1 | Prérequis | Vérifications du serveur ; « Continuer » n'apparaît que si tout est au vert |
+| 2 | Identité | Slogan et e-mail de contact de l'instance |
+| 3 | Administrateur | Création du premier compte administrateur (mot de passe de 12 caractères minimum) |
+| 4 | Accès | Inscriptions (ouvertes, sur invitation, fermées), vérification de l'adresse e-mail, création d'organisations |
+| 5 | E-mails | Nom et adresse d'expéditeur, et envoi d'un e-mail de test à l'administrateur |
+
+**c. Vérifier le récapitulatif et cliquer sur « Terminer l'installation ».** L'instance
+est alors verrouillée : le jeton est détruit, l'assistant n'existe plus et vous êtes
+renvoyé vers la page de connexion.
+
+Tous ces réglages restent modifiables ensuite dans le back-office, rubrique
+« Paramètres de l'instance ».
+
+> Si un compte administrateur existe déjà (créé avec `app:create-user`), l'étape 3 le
+> reconnaît et n'en crée pas de second.
+
+---
+
+### Créer des comptes en ligne de commande
+
+La commande `app:create-user` crée un compte de n'importe quel type, sans passer par
+le formulaire d'inscription ni par l'e-mail de confirmation. Elle ne remplace pas
+l'assistant : tant que celui-ci n'est pas terminé, l'instance reste verrouillée.
+
+```bash
+php bin/console app:create-user <email> <motdepasse> [vérifié] [rôle] [--firstname=Prénom]
+```
+
+| Argument | Obligatoire | Défaut | Valeurs |
+|---|---|---|---|
+| email | oui | — | une adresse valide, non déjà utilisée |
+| mot de passe | oui | — | en clair, il est haché avant enregistrement |
+| vérifié | non | `true` | `true` / `false` |
+| rôle | non | `ROLE_USER` | `ROLE_USER`, `ROLE_ADMIN` |
+| `--firstname` | non | — | sans prénom, il sera demandé à la première connexion |
+
+Les arguments optionnels peuvent être omis. Cette forme courte crée un membre
+standard, vérifié et prêt à se connecter :
+
+```bash
+php bin/console app:create-user membre@mondomaine.tld 'MotDePasse123' --firstname=Camille
+```
+
+Et la forme complète permet de choisir le rôle, par exemple pour un administrateur
+supplémentaire :
+
+```bash
+php bin/console app:create-user admin@mondomaine.tld 'MotDePasse123' true ROLE_ADMIN --firstname=Dominique
+```
+
+Le troisième argument correspond au champ `isVerified` de l'entité `User`. À `true`,
+le compte est immédiatement utilisable sans confirmation d'adresse, ce qui est utile
+tant que le mailer n'est pas configuré. À `false`, le compte est créé mais la
+connexion restera bloquée jusqu'à validation de l'e-mail (si l'instance l'exige) —
+pratique pour reproduire ce cas en test.
+
+> Le mot de passe étant passé en clair, il reste inscrit dans l'historique de votre
+> terminal. Pensez à le changer après la première connexion sur une instance exposée.
+
 ---
 
 ### Envoi d'emails
 
 En développement, il est recommandé d'utiliser **Mailpit** ou **Mailtrap** pour intercepter les emails sans les envoyer réellement. Adaptez `MAILER_DSN` en conséquence.
 
-**Adresse d'expédition.** Tous les e-mails de l'application (invitation, vérification d'adresse, réinitialisation de mot de passe, changement d'adresse) partent de `MAILER_FROM_ADDRESS`, affichée sous le nom `MAILER_FROM_NAME`.
+**Adresse d'expédition.** Tous les e-mails de l'application (invitation, vérification d'adresse, réinitialisation de mot de passe, changement d'adresse, e-mail de test) partent de l'expéditeur réglé dans l'assistant d'installation ou dans le back-office (« Paramètres de l'instance »). Tant qu'aucun n'est réglé, ce sont `MAILER_FROM_ADDRESS` et `MAILER_FROM_NAME` qui s'appliquent.
 
-Si vous auto-hébergez Arkalib, **renseignez impérativement une adresse appartenant à votre propre domaine**. Une adresse d'un domaine tiers sera rejetée par la plupart des serveurs destinataires (SPF/DKIM), ou refusée à l'envoi par votre propre serveur SMTP :
-
-```dotenv
-MAILER_FROM_ADDRESS=noreply@mondomaine.tld
-MAILER_FROM_NAME=Arkalib
-```
+Si vous auto-hébergez Arkalib, **utilisez impérativement une adresse appartenant à votre propre domaine**. Une adresse d'un domaine tiers sera rejetée par la plupart des serveurs destinataires (SPF/DKIM), ou refusée à l'envoi par votre propre serveur SMTP. L'e-mail de test de l'assistant permet de le vérifier avant d'inviter qui que ce soit.
 
 Pensez également à ajuster `DEFAULT_URI` : les liens contenus dans les e-mails envoyés hors contexte HTTP (tâches planifiées, commandes CLI) en dépendent.
 
@@ -157,6 +218,8 @@ Un utilisateur crée un compte puis rejoint une association — soit en la créa
 - Organiser les lignes budgétaires en catégories
 - Ajouter des transactions (budget réalisé) aux lignes budgetaires afin de comparer le prévisionnel et le réel
 - Inviter des membres à rejoindre l'association
+
+Selon les réglages de l'instance, la création de compte est ouverte à tous, réservée aux personnes invitées, ou fermée (comptes créés par un administrateur de l'instance). De même, la création d'associations peut être ouverte à tous ou réservée aux administrateurs.
 
 
 ## Feedback recherché
