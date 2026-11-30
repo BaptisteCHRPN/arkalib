@@ -16,6 +16,7 @@ use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Form\FormError;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 use Symfony\Component\Routing\Attribute\Route;
 
 /**
@@ -190,14 +191,47 @@ final class InstallationController extends AbstractController
         );
     }
 
-    #[Route('/recapitulatif', name: 'app_installation_summary', methods: ['GET'])]
-    public function summary(Request $request): Response
+    /**
+     * Récapitulatif, puis verrouillage : l'instance est marquée installée, le
+     * jeton détruit, et l'assistant répond 404 dès la requête suivante.
+     *
+     * Sans administrateur, pas de verrouillage : l'instance serait fermée à
+     * tout le monde, assistant compris.
+     */
+    #[Route('/recapitulatif', name: 'app_installation_summary', methods: ['GET', 'POST'])]
+    public function summary(Request $request, UserRepository $users): Response
     {
         if ($blocked = $this->blocked($request)) {
             return $blocked;
         }
 
-        return $this->render('installation/summary.html.twig');
+        $admin = $users->findOneInstanceAdmin();
+
+        if ($request->isMethod('POST')) {
+            // Pas createAccessDeniedException() : pour un visiteur non connecté,
+            // le pare-feu la changerait en redirection vers /login.
+            if (!$this->isCsrfTokenValid('installation_finish', (string) $request->request->get('_token'))) {
+                throw new AccessDeniedHttpException('Jeton CSRF invalide.');
+            }
+
+            if (null !== $admin) {
+                $settings = $this->instance->settings()->markAsInstalled();
+                $this->entityManager->persist($settings);
+                $this->entityManager->flush();
+
+                $this->token->destroy();
+                $request->getSession()->remove(self::SESSION_TOKEN);
+
+                $this->addFlash('success', 'Installation terminée. Connectez-vous avec le compte administrateur.');
+
+                return $this->redirectToRoute('app_login');
+            }
+        }
+
+        return $this->render('installation/summary.html.twig', [
+            'settings' => $this->instance->settings(),
+            'admin' => $admin,
+        ]);
     }
 
     /**

@@ -401,6 +401,106 @@ final class InstallationWizardTest extends WebTestCase
         $this->assertNull($this->storedSettings()?->getSenderEmail());
     }
 
+    // ─── Récapitulatif et verrouillage ───
+
+    private const SUMMARY = '/installation/recapitulatif';
+
+    private function finish(): void
+    {
+        $crawler = $this->client->request('GET', self::SUMMARY);
+        $this->client->submit($crawler->selectButton('Terminer l\'installation')->form());
+    }
+
+    public function testTheSummaryShowsTheChoices(): void
+    {
+        $this->unlock();
+        $this->submitAdmin([]);
+
+        $this->client->request('GET', self::SUMMARY);
+
+        $this->assertSelectorTextContains('main', 'Les budgets de votre association, sans jargon comptable.');
+        $this->assertSelectorTextContains('main', 'admin@lilas.example');
+        $this->assertSelectorTextContains('main', 'Ouvertes à tous');
+        $this->assertSelectorTextContains('main', 'Tous les membres');
+        // Un e-mail de test jamais envoyé se signale, sans bloquer.
+        $this->assertSelectorTextContains('main', 'Aucun e-mail de test n\'a été envoyé');
+    }
+
+    /** Sans administrateur, verrouiller fermerait l'instance à tout le monde. */
+    public function testItCannotBeFinishedWithoutAnAdmin(): void
+    {
+        $this->unlock();
+
+        $this->client->request('GET', self::SUMMARY);
+
+        $this->assertSelectorNotExists('form');
+        $this->assertSelectorExists('a[href="' . self::ADMIN . '"]');
+    }
+
+    public function testFinishingLocksTheWizardAndOpensTheInstance(): void
+    {
+        $this->unlock();
+        $this->submitAdmin([]);
+
+        $this->finish();
+
+        $this->assertResponseRedirects('/login');
+        $this->assertTrue($this->storedSettings()->isInstalled());
+        $this->assertFalse($this->token->exists(), 'le jeton est détruit');
+
+        $this->client->followRedirect();
+        $this->assertResponseIsSuccessful();
+        $this->assertSelectorTextContains('body', 'Installation terminée');
+
+        $this->client->request('GET', '/installation');
+        $this->assertResponseStatusCodeSame(404);
+    }
+
+    public function testAForgedFinishIsRefused(): void
+    {
+        $this->unlock();
+        $this->submitAdmin([]);
+
+        $this->client->request('POST', self::SUMMARY, ['_token' => 'faux']);
+
+        $this->assertResponseStatusCodeSame(403);
+        $this->assertFalse($this->storedSettings()?->isInstalled() ?? false);
+    }
+
+    /**
+     * Toute l'installation, comme une vraie personne : jeton, cinq écrans,
+     * verrouillage, puis connexion avec le compte créé.
+     */
+    public function testAWholeInstallationEndsWithTheAdminLoggedIn(): void
+    {
+        $this->unlock();
+        $this->client->followRedirect();
+
+        $crawler = $this->client->request('GET', self::IDENTITY);
+        $this->client->submit($crawler->selectButton('Continuer')->form([
+            'instance_settings[tagline]' => 'Les comptes du quartier, en clair.',
+        ]));
+        $this->submitAdmin([]);
+        $crawler = $this->client->request('GET', self::ACCESS);
+        $this->client->submit($crawler->selectButton('Continuer')->form());
+        $this->submitEmails('Envoyer un e-mail de test');
+        $this->submitEmails('Continuer');
+        $this->finish();
+
+        $crawler = $this->client->followRedirect();
+        $this->client->submit($crawler->selectButton('Se connecter')->form([
+            'email' => 'admin@lilas.example',
+            'password' => 'un-mot-de-passe-solide',
+        ]));
+
+        $this->assertResponseRedirects('/dashboard');
+        $this->client->followRedirect();
+        $this->assertResponseIsSuccessful();
+        $settings = $this->storedSettings();
+        $this->assertSame('Les comptes du quartier, en clair.', $settings->getTagline());
+        $this->assertNotNull($settings->getTestEmailSentAt());
+    }
+
     // ─── Les écrans suivants ───
 
     public function testTheNextScreensRequireTheToken(): void

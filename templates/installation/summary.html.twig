@@ -1,9 +1,53 @@
 {% extends 'installation/_layout.html.twig' %}
 
-{# Provisoire : le récapitulatif et le verrouillage arrivent à l'étape 9 du bloc 3. #}
-
 {% block h1 %}Récapitulatif{% endblock %}
 
 {% block body %}
-	<p class="mb-0">Vérifiez vos choix avant de terminer l'installation.</p>
+	<p>Vérifiez vos choix. Tous restent modifiables ensuite, dans le back-office (« Paramètres de l'instance »).</p>
+
+	<dl class="row mb-4">
+		<dt class="col-sm-5">Slogan</dt>
+		<dd class="col-sm-7">{{ settings.tagline }}</dd>
+
+		<dt class="col-sm-5">E-mail de contact</dt>
+		<dd class="col-sm-7">{{ settings.contactEmail ?? '—' }}</dd>
+
+		<dt class="col-sm-5">Administrateur</dt>
+		<dd class="col-sm-7">{{ admin ? admin.email : '—' }}</dd>
+
+		<dt class="col-sm-5">Inscriptions</dt>
+		<dd class="col-sm-7">{{ settings.registrationPolicy.label }}</dd>
+
+		<dt class="col-sm-5">Vérification de l'adresse e-mail</dt>
+		<dd class="col-sm-7">{{ settings.emailVerificationRequired ? 'Exigée' : 'Non exigée' }}</dd>
+
+		<dt class="col-sm-5">Création d'organisations</dt>
+		<dd class="col-sm-7">{{ settings.organizationCreationPolicy.label }}</dd>
+
+		<dt class="col-sm-5">Expéditeur des e-mails</dt>
+		<dd class="col-sm-7">{{ mail_sender.address.name }} &lt;{{ mail_sender.address.address }}&gt;</dd>
+	</dl>
+
+	{% if not settings.testEmailSentAt %}
+		<div class="alert alert-warning small" role="status">
+			Aucun e-mail de test n'a été envoyé : rien ne garantit encore que les invitations et les liens
+			de mot de passe partiront. Vous pouvez <a href="{{ path('app_installation_emails') }}">en envoyer un</a>,
+			ou le faire plus tard depuis le back-office.
+		</div>
+	{% endif %}
+
+	{% if admin %}
+		<form method="post" action="{{ path('app_installation_summary') }}">
+			<input type="hidden" name="_token" value="{{ csrf_token('installation_finish') }}">
+			<p class="small text-secondary">
+				Une fois l'installation terminée, cet assistant n'existe plus et le jeton est détruit.
+			</p>
+			<button type="submit" class="btn btn-primary">Terminer l'installation</button>
+		</form>
+	{% else %}
+		<div class="alert alert-danger small mb-0" role="alert">
+			Il faut un compte administrateur pour terminer : sans lui, personne ne pourrait entrer.
+			<a href="{{ path('app_installation_admin') }}">Créer le compte administrateur</a>
+		</div>
+	{% endif %}
 {% endblock %}
