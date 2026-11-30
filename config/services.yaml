@@ -18,7 +18,10 @@ parameters:
     # lèverait une erreur 500 au lieu d'une 404.
     env(PUBLIC_SHOWCASE_ENABLED): '0'
     public_showcase_enabled: '%env(bool:PUBLIC_SHOWCASE_ENABLED)%'
-    
+    # Empreinte du jeton d'installation (voir InstallationToken). Dans var/,
+    # hors de public/ : aucune URL n'y mène.
+    installation_token_file: '%kernel.project_dir%/var/installation_token'
+
 services:
     # default configuration for services in *this* file
     _defaults:
@@ -34,6 +37,10 @@ services:
     # please note that last definitions always *replace* previous ones
 
 when@test:
+    parameters:
+        # Les tests ne touchent jamais au vrai jeton d'une installation.
+        installation_token_file: '%kernel.cache_dir%/installation_token'
+
     services:
         # SQLite n'applique pas les clés étrangères par défaut, contrairement
         # à MySQL : sans cela, les RESTRICT et CASCADE ne sont jamais testés.
