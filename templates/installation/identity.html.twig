@@ -1,9 +1,12 @@
 {% extends 'installation/_layout.html.twig' %}
 
-{# Provisoire : le formulaire arrive à l'étape 5 du bloc 3. #}
-
 {% block h1 %}Étape 2 sur 5 – Identité{% endblock %}
 
 {% block body %}
-	<p class="mb-0">Identité de l'instance.</p>
+	<p>Ces réglages restent modifiables ensuite, dans le back-office (« Paramètres de l'instance »).</p>
+
+	{{ form_start(form, {'attr': {'novalidate': 'novalidate'}}) }}
+		{{ form_widget(form) }}
+		<button type="submit" class="btn btn-primary">Continuer</button>
+	{{ form_end(form) }}
 {% endblock %}

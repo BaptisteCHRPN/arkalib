@@ -16,15 +16,34 @@ use Symfony\Component\OptionsResolver\OptionsResolver;
 /**
  * Les paramètres de l'instance, réglés par un administrateur global.
  *
- * Les contraintes de validation sont portées par l'entité : l'assistant
- * d'installation réutilisera les mêmes champs, écran par écran.
+ * Un seul formulaire, découpé en sections : le back-office les affiche toutes
+ * (`section` à null), l'assistant d'installation une par écran. Les
+ * contraintes de validation sont portées par l'entité, donc communes aux deux.
  */
 class InstanceSettingsType extends AbstractType
 {
+    public const SECTION_IDENTITY = 'identity';
+    public const SECTION_ACCESS = 'access';
+    public const SECTION_EMAILS = 'emails';
+
     public function buildForm(FormBuilderInterface $builder, array $options): void
     {
+        $section = $options['section'];
+
+        if (null === $section || self::SECTION_IDENTITY === $section) {
+            $this->addIdentity($builder);
+        }
+        if (null === $section || self::SECTION_ACCESS === $section) {
+            $this->addAccess($builder);
+        }
+        if (null === $section || self::SECTION_EMAILS === $section) {
+            $this->addEmails($builder);
+        }
+    }
+
+    private function addIdentity(FormBuilderInterface $builder): void
+    {
         $builder
-            // ─── Identité ───
             // `empty_data` : un champ vidé arrive en null, que les setters
             // typés `string` refuseraient avant que NotBlank ait pu le dire.
             ->add('tagline', TextType::class, [
@@ -37,8 +56,12 @@ class InstanceSettingsType extends AbstractType
                 'required' => false,
                 'help' => 'L\'adresse à laquelle les utilisateurs peuvent joindre l\'exploitant de l\'instance.',
             ])
+        ;
+    }
 
-            // ─── Politique d'accès ───
+    private function addAccess(FormBuilderInterface $builder): void
+    {
+        $builder
             ->add('registrationPolicy', EnumType::class, [
                 'class' => RegistrationPolicy::class,
                 'label' => 'Inscriptions',
@@ -57,8 +80,12 @@ class InstanceSettingsType extends AbstractType
                 'expanded' => true,
                 'choice_label' => static fn (OrganizationCreationPolicy $policy): string => $policy->label(),
             ])
+        ;
+    }
 
-            // ─── E-mails ───
+    private function addEmails(FormBuilderInterface $builder): void
+    {
+        $builder
             ->add('senderName', TextType::class, [
                 'label' => 'Nom de l\'expéditeur',
                 'required' => false,
@@ -76,6 +103,8 @@ class InstanceSettingsType extends AbstractType
     {
         $resolver->setDefaults([
             'data_class' => InstanceSettings::class,
+            'section' => null,
         ]);
+        $resolver->setAllowedValues('section', [null, self::SECTION_IDENTITY, self::SECTION_ACCESS, self::SECTION_EMAILS]);
     }
 }

@@ -3,9 +3,11 @@
 namespace App\Controller\Public;
 
 use App\Form\InstallationTokenType;
+use App\Form\InstanceSettingsType;
 use App\Service\InstallationRequirements;
 use App\Service\InstallationToken;
 use App\Service\InstanceSettingsProvider;
+use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Form\FormError;
 use Symfony\Component\HttpFoundation\Request;
@@ -32,6 +34,7 @@ final class InstallationController extends AbstractController
     public function __construct(
         private InstanceSettingsProvider $instance,
         private InstallationToken $token,
+        private EntityManagerInterface $entityManager,
     ) {}
 
     #[Route('', name: 'app_installation', methods: ['GET', 'POST'])]
@@ -76,9 +79,8 @@ final class InstallationController extends AbstractController
     #[Route('/prerequis', name: 'app_installation_requirements', methods: ['GET'])]
     public function requirements(Request $request, InstallationRequirements $requirements): Response
     {
-        $this->denyOnceInstalled();
-        if (!$this->isUnlocked($request)) {
-            return $this->redirectToRoute('app_installation');
+        if ($blocked = $this->blocked($request)) {
+            return $blocked;
         }
 
         $checks = $requirements->check();
@@ -89,15 +91,62 @@ final class InstallationController extends AbstractController
         ]);
     }
 
-    #[Route('/identite', name: 'app_installation_identity', methods: ['GET'])]
+    /** Écran 2 : slogan et e-mail de contact. */
+    #[Route('/identite', name: 'app_installation_identity', methods: ['GET', 'POST'])]
     public function identity(Request $request): Response
     {
-        $this->denyOnceInstalled();
-        if (!$this->isUnlocked($request)) {
-            return $this->redirectToRoute('app_installation');
+        return $this->settingsScreen(
+            $request,
+            InstanceSettingsType::SECTION_IDENTITY,
+            'installation/identity.html.twig',
+            'app_installation_admin',
+        );
+    }
+
+    #[Route('/administrateur', name: 'app_installation_admin', methods: ['GET'])]
+    public function admin(Request $request): Response
+    {
+        if ($blocked = $this->blocked($request)) {
+            return $blocked;
         }
 
-        return $this->render('installation/identity.html.twig');
+        return $this->render('installation/admin.html.twig');
+    }
+
+    /**
+     * Un écran de réglages : une section d'InstanceSettingsType, enregistrée
+     * dans la ligne de réglages. Le premier écran enregistré la crée ;
+     * installedAt reste vide, si bien que le verrou tient jusqu'au bout.
+     */
+    private function settingsScreen(Request $request, string $section, string $template, string $nextRoute): Response
+    {
+        if ($blocked = $this->blocked($request)) {
+            return $blocked;
+        }
+
+        $settings = $this->instance->settings();
+        $form = $this->createForm(InstanceSettingsType::class, $settings, ['section' => $section]);
+        $form->handleRequest($request);
+
+        if ($form->isSubmitted() && $form->isValid()) {
+            $this->entityManager->persist($settings);
+            $this->entityManager->flush();
+
+            return $this->redirectToRoute($nextRoute);
+        }
+
+        return $this->render($template, ['form' => $form]);
+    }
+
+    /**
+     * Ce qui vaut pour tout écran après celui du jeton : 404 une fois
+     * l'instance installée, retour au jeton tant qu'il n'a pas été saisi.
+     */
+    private function blocked(Request $request): ?Response
+    {
+        $this->denyOnceInstalled();
+
+        return $this->isUnlocked($request) ? null : $this->redirectToRoute('app_installation');
     }
 
     private function isUnlocked(Request $request): bool

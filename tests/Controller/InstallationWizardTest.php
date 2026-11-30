@@ -127,6 +127,66 @@ final class InstallationWizardTest extends WebTestCase
         $this->assertSame($anyFailure, $crawler->selectLink('Vérifier à nouveau')->count() > 0);
     }
 
+    // ─── Écran 2 : identité ───
+
+    private const IDENTITY = '/installation/identite';
+
+    /** Relit la ligne depuis la base, pas depuis la mémoire du test. */
+    private function storedSettings(): ?InstanceSettings
+    {
+        return static::getContainer()->get(EntityManagerInterface::class)
+            ->find(InstanceSettings::class, InstanceSettings::SINGLETON_ID);
+    }
+
+    public function testTheIdentityScreenStartsFromTheDefaults(): void
+    {
+        $this->unlock();
+
+        $this->client->request('GET', self::IDENTITY);
+
+        $this->assertInputValueSame('instance_settings[tagline]', 'Les budgets de votre association, sans jargon comptable.');
+        $this->assertSelectorExists('input[name="instance_settings[contactEmail]"]');
+        $this->assertSelectorNotExists('[name="instance_settings[registrationPolicy]"]');
+    }
+
+    /**
+     * L'écran enregistre la ligne, sans marquer l'instance installée : le
+     * verrou reste en place jusqu'au dernier écran.
+     */
+    public function testTheIdentityIsSavedButTheInstanceStaysLocked(): void
+    {
+        $this->unlock();
+        $crawler = $this->client->request('GET', self::IDENTITY);
+
+        $this->client->submit($crawler->selectButton('Continuer')->form([
+            'instance_settings[tagline]' => 'Les comptes du quartier, en clair.',
+            'instance_settings[contactEmail]' => 'contact@lilas.example',
+        ]));
+
+        $this->assertResponseRedirects('/installation/administrateur');
+        $settings = $this->storedSettings();
+        $this->assertSame('Les comptes du quartier, en clair.', $settings->getTagline());
+        $this->assertSame('contact@lilas.example', $settings->getContactEmail());
+        $this->assertFalse($settings->isInstalled());
+
+        $this->client->request('GET', '/login');
+        $this->assertResponseRedirects('/installation');
+    }
+
+    public function testAnInvalidIdentitySavesNothing(): void
+    {
+        $this->unlock();
+        $crawler = $this->client->request('GET', self::IDENTITY);
+
+        $this->client->submit($crawler->selectButton('Continuer')->form([
+            'instance_settings[contactEmail]' => 'pas-une-adresse',
+        ]));
+
+        $this->assertResponseStatusCodeSame(422);
+        $this->assertSelectorTextContains('form', 'Cette adresse e-mail n\'est pas valide.');
+        $this->assertNull($this->storedSettings());
+    }
+
     // ─── Les écrans suivants ───
 
     public function testTheNextScreensRequireTheToken(): void
