@@ -95,12 +95,19 @@ class AdminActionLogSubscriber implements EventSubscriberInterface
             return;
         }
 
+        // Ce que l'action n'a pas enregistré ne doit pas l'être par le journal.
+        // Un formulaire invalide a déjà recopié ses valeurs dans l'entité ; sans
+        // ce clear(), le flush() ci-dessous les écrirait à la place de l'action.
+        // À ce stade la réponse est partie : tout ce qui devait être enregistré
+        // l'a été par l'action elle-même.
+        $this->em->clear();
+
         $log = (new AdminActionLog())
-            ->setActor($actor)
+            ->setActor($this->em->getReference(User::class, $actor->getId()))
             ->setAction($this->label($routeName))
             ->setRouteName($routeName)
             ->setMethod($request->getMethod())
-            ->setOrganization($organization)
+            ->setOrganization($organization ? $this->em->getReference(Organization::class, $organization->getId()) : null)
             ->setTarget($this->describeTarget($request))
             ->setStatusCode($statusCode)
             ->setIpAddress($request->getClientIp());

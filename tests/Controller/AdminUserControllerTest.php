@@ -245,6 +245,31 @@ final class AdminUserControllerTest extends WebTestCase
         return static::getContainer()->get(EntityManagerInterface::class)->find(User::class, $id);
     }
 
+    /**
+     * Un formulaire invalide n'enregistre rien. Le piège : Symfony a déjà
+     * recopié les valeurs saisies dans l'entité, et le journal
+     * d'administration, qui appelle flush() en fin de requête, les
+     * enregistrait à la place de l'action.
+     */
+    public function testAnInvalidEditSavesNothing(): void
+    {
+        $this->loginAsAdmin();
+        $user = $this->createUser('cible@example.com', 'Marie', 'Dupont');
+        $notAnImage = tempnam(sys_get_temp_dir(), 'avatar');
+        file_put_contents($notAnImage, 'du texte, pas une image');
+
+        $crawler = $this->client->request('GET', '/admin/user/' . $user->getId() . '/edit');
+        $form = $crawler->selectButton('Enregistrer')->form([
+            'user[lastname]' => 'Modifié',
+        ]);
+        $form['user[picture]']->upload($notAnImage);
+        $this->client->submit($form);
+
+        $this->assertResponseStatusCodeSame(422);
+        $this->assertSame('Dupont', $this->reload($user->getId())->getLastname());
+        unlink($notAnImage);
+    }
+
     public function testResendingTheVerificationEmailActuallySendsIt(): void
     {
         $this->loginAsAdmin();
