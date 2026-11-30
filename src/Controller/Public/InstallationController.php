@@ -144,14 +144,26 @@ final class InstallationController extends AbstractController
         return $this->render('installation/admin.html.twig', ['admin' => null, 'form' => $form]);
     }
 
-    #[Route('/acces', name: 'app_installation_access', methods: ['GET'])]
+    /** Écran 4 : inscriptions, vérification d'e-mail, création d'organisations. */
+    #[Route('/acces', name: 'app_installation_access', methods: ['GET', 'POST'])]
     public function access(Request $request): Response
+    {
+        return $this->settingsScreen(
+            $request,
+            InstanceSettingsType::SECTION_ACCESS,
+            'installation/access.html.twig',
+            'app_installation_emails',
+        );
+    }
+
+    #[Route('/emails', name: 'app_installation_emails', methods: ['GET'])]
+    public function emails(Request $request): Response
     {
         if ($blocked = $this->blocked($request)) {
             return $blocked;
         }
 
-        return $this->render('installation/access.html.twig');
+        return $this->render('installation/emails.html.twig');
     }
 
     /**

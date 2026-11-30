@@ -4,6 +4,8 @@ namespace App\Tests\Controller;
 
 use App\Entity\InstanceSettings;
 use App\Entity\User;
+use App\Enum\OrganizationCreationPolicy;
+use App\Enum\RegistrationPolicy;
 use App\Service\InstallationToken;
 use App\Tests\InstanceSettingsTrait;
 use Doctrine\ORM\EntityManagerInterface;
@@ -287,6 +289,41 @@ final class InstallationWizardTest extends WebTestCase
         $this->assertSelectorNotExists('form');
         $this->assertSelectorTextContains('main', 'admin@lilas.example');
         $this->assertSelectorExists('a[href="/installation/acces"]');
+    }
+
+    // ─── Écran 4 : politique d'accès ───
+
+    private const ACCESS = '/installation/acces';
+
+    public function testTheAccessScreenStartsFromTheDefaults(): void
+    {
+        $this->unlock();
+
+        $this->client->request('GET', self::ACCESS);
+
+        $this->assertSelectorExists('input[name="instance_settings[registrationPolicy]"][value="open"][checked]');
+        $this->assertSelectorExists('input[name="instance_settings[emailVerificationRequired]"][checked]');
+        $this->assertSelectorExists('input[name="instance_settings[organizationCreationPolicy]"][value="everyone"][checked]');
+        $this->assertSelectorNotExists('[name="instance_settings[tagline]"]');
+    }
+
+    public function testTheAccessPolicyIsSavedButTheInstanceStaysLocked(): void
+    {
+        $this->unlock();
+        $crawler = $this->client->request('GET', self::ACCESS);
+
+        $this->client->submit($crawler->selectButton('Continuer')->form([
+            'instance_settings[registrationPolicy]' => 'invitation',
+            'instance_settings[emailVerificationRequired]' => false,
+            'instance_settings[organizationCreationPolicy]' => 'instance_admins',
+        ]));
+
+        $this->assertResponseRedirects('/installation/emails');
+        $settings = $this->storedSettings();
+        $this->assertSame(RegistrationPolicy::INVITATION, $settings->getRegistrationPolicy());
+        $this->assertFalse($settings->isEmailVerificationRequired());
+        $this->assertSame(OrganizationCreationPolicy::INSTANCE_ADMINS, $settings->getOrganizationCreationPolicy());
+        $this->assertFalse($settings->isInstalled());
     }
 
     // ─── Les écrans suivants ───
