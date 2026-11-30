@@ -2,9 +2,9 @@
 
 namespace App\Tests\Controller;
 
-use App\Entity\InstanceSettings;
 use App\Entity\User;
 use App\Enum\RegistrationPolicy;
+use App\Tests\InstanceSettingsTrait;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -17,6 +17,8 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
  */
 final class PublicShowcaseTest extends WebTestCase
 {
+    use InstanceSettingsTrait;
+
     private const ENV = 'PUBLIC_SHOWCASE_ENABLED';
 
     private ?string $previousEnv = null;
@@ -213,9 +215,8 @@ final class PublicShowcaseTest extends WebTestCase
     public function testTheShowcaseOffersNoSignUpWhenRegistrationIsNotOpen(string $url): void
     {
         $client = $this->clientWithShowcase(true);
-        $entityManager = static::getContainer()->get(EntityManagerInterface::class);
-        $entityManager->persist((new InstanceSettings())->setRegistrationPolicy(RegistrationPolicy::INVITATION));
-        $entityManager->flush();
+        $this->instanceSettings()->setRegistrationPolicy(RegistrationPolicy::INVITATION);
+        $this->saveInstanceSettings();
 
         $client->request('GET', $url);
 

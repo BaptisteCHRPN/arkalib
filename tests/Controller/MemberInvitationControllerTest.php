@@ -2,18 +2,20 @@
 
 namespace App\Tests\Controller;
 
-use App\Entity\InstanceSettings;
 use App\Entity\Invitation;
 use App\Entity\Organization;
 use App\Entity\User;
 use App\Enum\OrganizationRole;
 use App\Enum\RegistrationPolicy;
+use App\Tests\InstanceSettingsTrait;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
 final class MemberInvitationControllerTest extends WebTestCase
 {
+    use InstanceSettingsTrait;
+
     private function makeOrganization(string $name, string $slug): Organization
     {
         $organization = new Organization();
@@ -255,7 +257,7 @@ final class MemberInvitationControllerTest extends WebTestCase
         $organization->addUser($admin, OrganizationRole::ADMIN);
         $em->persist($admin);
         $em->persist($organization);
-        $em->persist((new InstanceSettings())->setRegistrationPolicy($policy)->setContactEmail($contactEmail));
+        $this->instanceSettings()->setRegistrationPolicy($policy)->setContactEmail($contactEmail);
         $em->flush();
 
         $client->loginUser($admin);

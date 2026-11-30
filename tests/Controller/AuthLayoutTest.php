@@ -2,8 +2,8 @@
 
 namespace App\Tests\Controller;
 
-use App\Entity\InstanceSettings;
 use App\Entity\User;
+use App\Tests\InstanceSettingsTrait;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -15,6 +15,8 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
  */
 final class AuthLayoutTest extends WebTestCase
 {
+    use InstanceSettingsTrait;
+
     private KernelBrowser $client;
 
     protected function setUp(): void
@@ -52,9 +54,8 @@ final class AuthLayoutTest extends WebTestCase
 
     public function testTheTaglineIsTheOneSetForTheInstance(): void
     {
-        $entityManager = static::getContainer()->get(EntityManagerInterface::class);
-        $entityManager->persist((new InstanceSettings())->setTagline('Les comptes du club, en clair.'));
-        $entityManager->flush();
+        $this->instanceSettings()->setTagline('Les comptes du club, en clair.');
+        $this->saveInstanceSettings();
 
         $this->client->request('GET', '/login');
 

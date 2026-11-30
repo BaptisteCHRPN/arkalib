@@ -2,11 +2,11 @@
 
 namespace App\Tests\Controller;
 
-use App\Entity\InstanceSettings;
 use App\Entity\Organization;
 use App\Entity\User;
 use App\Enum\OrganizationCreationPolicy;
 use App\Enum\OrganizationRole;
+use App\Tests\InstanceSettingsTrait;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -16,6 +16,8 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
  */
 final class OrganizationCreationPolicyTest extends WebTestCase
 {
+    use InstanceSettingsTrait;
+
     private const NEW_ORGANIZATION = '/organisation/new';
 
     private KernelBrowser $client;
@@ -29,9 +31,8 @@ final class OrganizationCreationPolicyTest extends WebTestCase
 
     private function onlyInstanceAdmins(): void
     {
-        $this->entityManager->persist((new InstanceSettings())
-            ->setOrganizationCreationPolicy(OrganizationCreationPolicy::INSTANCE_ADMINS));
-        $this->entityManager->flush();
+        $this->instanceSettings()->setOrganizationCreationPolicy(OrganizationCreationPolicy::INSTANCE_ADMINS);
+        $this->saveInstanceSettings();
     }
 
     private function loginAs(array $roles = []): User

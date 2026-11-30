@@ -2,11 +2,11 @@
 
 namespace App\Tests\Controller;
 
-use App\Entity\InstanceSettings;
 use App\Entity\Invitation;
 use App\Entity\Organization;
 use App\Entity\User;
 use App\Enum\OrganizationRole;
+use App\Tests\InstanceSettingsTrait;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -17,6 +17,8 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
  */
 final class EmailVerificationPolicyTest extends WebTestCase
 {
+    use InstanceSettingsTrait;
+
     private KernelBrowser $client;
     private EntityManagerInterface $entityManager;
 
@@ -28,8 +30,8 @@ final class EmailVerificationPolicyTest extends WebTestCase
 
     private function verificationNotRequired(): void
     {
-        $this->entityManager->persist((new InstanceSettings())->setEmailVerificationRequired(false));
-        $this->entityManager->flush();
+        $this->instanceSettings()->setEmailVerificationRequired(false);
+        $this->saveInstanceSettings();
     }
 
     private function register(string $email): void

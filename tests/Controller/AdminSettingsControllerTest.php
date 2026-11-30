@@ -135,7 +135,6 @@ final class AdminSettingsControllerTest extends WebTestCase
         $this->assertSelectorTextContains('.alert-success', 'Les paramètres ont été enregistrés.');
 
         $settings = $this->storedSettings();
-        $this->assertNotNull($settings, 'le premier enregistrement crée la ligne');
         $this->assertSame('Les comptes du quartier, en clair.', $settings->getTagline());
         $this->assertSame('contact@lilas.example', $settings->getContactEmail());
         $this->assertSame(RegistrationPolicy::INVITATION, $settings->getRegistrationPolicy());
@@ -151,10 +150,7 @@ final class AdminSettingsControllerTest extends WebTestCase
      */
     public function testSavingAgainUpdatesTheSameRowAndKeepsTheInstallationDate(): void
     {
-        $existing = (new InstanceSettings())->markAsInstalled();
-        $installedAt = $existing->getInstalledAt();
-        $this->entityManager->persist($existing);
-        $this->entityManager->flush();
+        $installedAt = $this->storedSettings()->getInstalledAt();
         $this->loginAsAdmin();
 
         $this->submit(['instance_settings[tagline]' => 'Nouveau slogan.']);
@@ -194,7 +190,9 @@ final class AdminSettingsControllerTest extends WebTestCase
         $this->assertResponseStatusCodeSame(422);
         $this->assertSelectorTextContains('form', 'Le slogan ne peut pas être vide.');
         $this->assertSelectorTextContains('form', 'Cette adresse e-mail n\'est pas valide.');
-        $this->assertNull($this->storedSettings());
+        $settings = $this->storedSettings();
+        $this->assertSame('Les budgets de votre association, sans jargon comptable.', $settings->getTagline());
+        $this->assertNull($settings->getContactEmail());
     }
 
     public function testSavingIsRecordedInTheAdminLogUnderAReadableLabel(): void

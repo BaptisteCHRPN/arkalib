@@ -4,17 +4,21 @@ namespace App\Tests\Service;
 
 use App\Entity\InstanceSettings;
 use App\Service\InstanceSettingsProvider;
+use App\Tests\InstanceSettingsTrait;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Log\NullLogger;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 /**
  * Tests d'intégration : le noyau Symfony est démarré et la base de test est
- * réelle. Chaque test tourne dans une transaction que DAMA annule à la fin,
- * d'où une table toujours vide au départ.
+ * réelle. Elle contient la ligne semée par tests/bootstrap.php ; chaque test
+ * tourne dans une transaction que DAMA annule à la fin, si bien qu'un test
+ * peut la modifier ou la supprimer sans gêner les autres.
  */
 final class InstanceSettingsProviderTest extends KernelTestCase
 {
+    use InstanceSettingsTrait;
+
     private EntityManagerInterface $entityManager;
     private InstanceSettingsProvider $provider;
 
@@ -27,6 +31,8 @@ final class InstanceSettingsProviderTest extends KernelTestCase
 
     public function testWithoutARowTheDefaultsAreReadAndNothingIsWritten(): void
     {
+        $this->removeInstanceSettings();
+
         $settings = $this->provider->settings();
 
         $this->assertSame('Les budgets de votre association, sans jargon comptable.', $settings->getTagline());
@@ -36,8 +42,8 @@ final class InstanceSettingsProviderTest extends KernelTestCase
 
     public function testTheStoredRowIsRead(): void
     {
-        $this->entityManager->persist((new InstanceSettings())->setTagline('Les comptes du quartier, en clair.'));
-        $this->entityManager->flush();
+        $this->instanceSettings()->setTagline('Les comptes du quartier, en clair.');
+        $this->saveInstanceSettings();
         $this->entityManager->clear();
 
         $this->assertSame('Les comptes du quartier, en clair.', $this->provider->settings()->getTagline());
@@ -58,6 +64,7 @@ final class InstanceSettingsProviderTest extends KernelTestCase
      */
     public function testResetForcesANewRead(): void
     {
+        $this->removeInstanceSettings();
         $before = $this->provider->settings();
 
         $this->entityManager->persist((new InstanceSettings())->setTagline('Nouveau slogan.'));

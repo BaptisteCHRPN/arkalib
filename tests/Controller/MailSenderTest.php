@@ -2,13 +2,13 @@
 
 namespace App\Tests\Controller;
 
-use App\Entity\InstanceSettings;
 use App\Entity\Organization;
 use App\Entity\User;
 use App\Enum\OrganizationRole;
 use App\Security\EmailVerifier;
 use App\Security\PasswordResetMailer;
 use App\Service\InvitationService;
+use App\Tests\InstanceSettingsTrait;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -21,6 +21,8 @@ use Symfony\Component\Mime\Email;
  */
 final class MailSenderTest extends WebTestCase
 {
+    use InstanceSettingsTrait;
+
     private const SENDER_EMAIL = 'compta@lilas.example';
     private const SENDER_NAME = 'Les Lilas';
 
@@ -32,10 +34,10 @@ final class MailSenderTest extends WebTestCase
         $this->client = static::createClient();
         $this->entityManager = static::getContainer()->get(EntityManagerInterface::class);
 
-        $this->entityManager->persist((new InstanceSettings())
+        $this->instanceSettings()
             ->setSenderName(self::SENDER_NAME)
-            ->setSenderEmail(self::SENDER_EMAIL));
-        $this->entityManager->flush();
+            ->setSenderEmail(self::SENDER_EMAIL);
+        $this->saveInstanceSettings();
     }
 
     private function createUser(string $email, bool $verified = true): User

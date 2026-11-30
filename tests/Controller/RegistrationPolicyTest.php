@@ -2,12 +2,12 @@
 
 namespace App\Tests\Controller;
 
-use App\Entity\InstanceSettings;
 use App\Entity\Invitation;
 use App\Entity\Organization;
 use App\Entity\User;
 use App\Enum\OrganizationRole;
 use App\Enum\RegistrationPolicy;
+use App\Tests\InstanceSettingsTrait;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -18,6 +18,8 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
  */
 final class RegistrationPolicyTest extends WebTestCase
 {
+    use InstanceSettingsTrait;
+
     private KernelBrowser $client;
     private EntityManagerInterface $entityManager;
 
@@ -29,10 +31,10 @@ final class RegistrationPolicyTest extends WebTestCase
 
     private function setPolicy(RegistrationPolicy $policy, ?string $contactEmail = null): void
     {
-        $this->entityManager->persist((new InstanceSettings())
+        $this->instanceSettings()
             ->setRegistrationPolicy($policy)
-            ->setContactEmail($contactEmail));
-        $this->entityManager->flush();
+            ->setContactEmail($contactEmail);
+        $this->saveInstanceSettings();
     }
 
     private function registeredAccount(string $email): ?User
