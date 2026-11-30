@@ -2,8 +2,12 @@
 
 namespace App\Controller\Public;
 
+use App\Form\InstallationTokenType;
+use App\Service\InstallationToken;
 use App\Service\InstanceSettingsProvider;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\Form\FormError;
+use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 
@@ -15,20 +19,68 @@ use Symfony\Component\Routing\Attribute\Route;
  *
  * Toutes ses routes commencent par `app_installation` : c'est ce qui les
  * exempte du verrou (InstallationLockSubscriber).
+ *
+ * Le jeton saisi est gardé en session et revérifié à chaque écran : relancer
+ * `arkalib:install` ou terminer l'installation l'invalide aussitôt.
  */
 #[Route('/installation')]
 final class InstallationController extends AbstractController
 {
+    private const SESSION_TOKEN = 'installation_token';
+
     public function __construct(
         private InstanceSettingsProvider $instance,
+        private InstallationToken $token,
     ) {}
 
-    #[Route('', name: 'app_installation', methods: ['GET'])]
-    public function index(): Response
+    #[Route('', name: 'app_installation', methods: ['GET', 'POST'])]
+    public function index(Request $request): Response
     {
         $this->denyOnceInstalled();
 
-        return $this->render('installation/index.html.twig');
+        if ($this->isUnlocked($request)) {
+            return $this->redirectToRoute('app_installation_requirements');
+        }
+
+        // Pas encore de jeton : seule la commande sur le serveur en donne un.
+        if (!$this->token->exists()) {
+            return $this->render('installation/index.html.twig', ['form' => null]);
+        }
+
+        $form = $this->createForm(InstallationTokenType::class);
+        $form->handleRequest($request);
+
+        if ($form->isSubmitted() && $form->isValid()) {
+            $value = trim((string) $form->get('token')->getData());
+
+            if ($this->token->isValid($value)) {
+                $request->getSession()->set(self::SESSION_TOKEN, $value);
+
+                return $this->redirectToRoute('app_installation_requirements');
+            }
+
+            $form->get('token')->addError(new FormError(
+                'Ce jeton ne correspond pas. Vérifiez-le, ou relancez la commande pour en obtenir un nouveau.'
+            ));
+        }
+
+        return $this->render('installation/index.html.twig', ['form' => $form]);
+    }
+
+    #[Route('/prerequis', name: 'app_installation_requirements', methods: ['GET'])]
+    public function requirements(Request $request): Response
+    {
+        $this->denyOnceInstalled();
+        if (!$this->isUnlocked($request)) {
+            return $this->redirectToRoute('app_installation');
+        }
+
+        return $this->render('installation/requirements.html.twig');
+    }
+
+    private function isUnlocked(Request $request): bool
+    {
+        return $this->token->isValid((string) $request->getSession()->get(self::SESSION_TOKEN, ''));
     }
 
     private function denyOnceInstalled(): void

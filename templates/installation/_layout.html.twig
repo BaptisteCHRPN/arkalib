@@ -1,0 +1,28 @@
+{% extends 'base.html.twig' %}
+
+{#
+	Mise en page de l'assistant : ni menu ni pied de page de site, puisque
+	aucune autre page n'est joignable avant l'installation. Sans JavaScript :
+	base.html.twig n'a pas d'importmap.
+#}
+
+{% block title %}Installation d'Arkalib{% endblock %}
+
+{% block layout %}
+	<main id="main-content" class="container py-5" style="max-width: 44rem;" role="main">
+		<p class="fs-3 fw-bold mb-1">
+			<img src="{{ asset('img/logo.svg') }}" alt="" style="height: 36px;" class="me-2">
+			ARKALIB
+		</p>
+		<p class="text-secondary mb-4">Installation</p>
+
+		{% include "_flashes.html.twig" %}
+
+		<div class="card shadow-sm">
+			<div class="card-body p-4">
+				<h1 class="h4 mb-3">{% block h1 %}{% endblock %}</h1>
+				{% block body %}{% endblock %}
+			</div>
+		</div>
+	</main>
+{% endblock %}

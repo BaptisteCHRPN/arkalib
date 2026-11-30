@@ -1,14 +1,22 @@
-{% extends 'base.html.twig' %}
+{% extends 'installation/_layout.html.twig' %}
 
-{# Provisoire : remplacé par l'écran du jeton à l'étape 3 du bloc 3. #}
-
-{% block title %}Installation d'Arkalib{% endblock %}
-
-{% block h1 %}Installation d'Arkalib{% endblock %}
+{% block h1 %}Bienvenue{% endblock %}
 
 {% block body %}
-	<section class="container py-5">
-		<h2>Installation d'Arkalib</h2>
-		<p>Cette instance n'est pas encore installée.</p>
-	</section>
+	{% if form %}
+		<p>
+			Pour vérifier que vous avez la main sur le serveur, saisissez le jeton affiché par la commande
+			<code>php bin/console arkalib:install</code>.
+		</p>
+
+		{{ form_start(form, {'attr': {'novalidate': 'novalidate'}}) }}
+			{{ form_row(form.token) }}
+			<button type="submit" class="btn btn-primary">Continuer</button>
+		{{ form_end(form) }}
+	{% else %}
+		<p>Cette instance d'Arkalib n'est pas encore installée.</p>
+		<p class="mb-2">Pour commencer, lancez cette commande sur le serveur, depuis le dossier d'Arkalib&nbsp;:</p>
+		<pre class="bg-light p-3 rounded"><code>php bin/console arkalib:install</code></pre>
+		<p class="mb-0">Elle affiche un jeton&nbsp;: rechargez ensuite cette page pour le saisir.</p>
+	{% endif %}
 {% endblock %}
