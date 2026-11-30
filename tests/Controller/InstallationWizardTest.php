@@ -3,9 +3,11 @@
 namespace App\Tests\Controller;
 
 use App\Entity\InstanceSettings;
+use App\Entity\User;
 use App\Service\InstallationToken;
 use App\Tests\InstanceSettingsTrait;
 use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
@@ -185,6 +187,106 @@ final class InstallationWizardTest extends WebTestCase
         $this->assertResponseStatusCodeSame(422);
         $this->assertSelectorTextContains('form', 'Cette adresse e-mail n\'est pas valide.');
         $this->assertNull($this->storedSettings());
+    }
+
+    // ─── Écran 3 : premier administrateur ───
+
+    private const ADMIN = '/installation/administrateur';
+
+    private function submitAdmin(array $values): void
+    {
+        $crawler = $this->client->request('GET', self::ADMIN);
+        $this->client->submit($crawler->selectButton('Créer le compte')->form(array_merge([
+            'installation_admin[email]' => 'admin@lilas.example',
+            'installation_admin[firstname]' => 'Marie',
+            'installation_admin[plainPassword][first]' => 'un-mot-de-passe-solide',
+            'installation_admin[plainPassword][second]' => 'un-mot-de-passe-solide',
+        ], $values)));
+    }
+
+    private function account(string $email): ?User
+    {
+        return static::getContainer()->get(EntityManagerInterface::class)
+            ->getRepository(User::class)->findOneBy(['email' => $email]);
+    }
+
+    public function testTheFirstAdminIsCreatedVerifiedWithTheirFirstname(): void
+    {
+        $this->unlock();
+
+        $this->submitAdmin([]);
+
+        $this->assertResponseRedirects('/installation/acces');
+        $admin = $this->account('admin@lilas.example');
+        $this->assertContains('ROLE_ADMIN', $admin->getRoles());
+        $this->assertTrue($admin->isVerified());
+        $this->assertSame('Marie', $admin->getFirstname());
+        $this->assertTrue(static::getContainer()->get(UserPasswordHasherInterface::class)->isPasswordValid($admin, 'un-mot-de-passe-solide'));
+        // L'installation n'est pas finie : toujours verrouillée.
+        $this->client->request('GET', '/login');
+        $this->assertResponseRedirects('/installation');
+    }
+
+    /** 12 caractères : ce compte a la main sur tout le back-office. */
+    public function testAPasswordShorterThanTwelveCharactersIsRefused(): void
+    {
+        $this->unlock();
+
+        $this->submitAdmin([
+            'installation_admin[plainPassword][first]' => 'onze-caract',
+            'installation_admin[plainPassword][second]' => 'onze-caract',
+        ]);
+
+        $this->assertResponseStatusCodeSame(422);
+        $this->assertSelectorTextContains('form', 'au moins 12 caractères');
+        $this->assertNull($this->account('admin@lilas.example'));
+    }
+
+    public function testTheTwoPasswordsMustMatch(): void
+    {
+        $this->unlock();
+
+        $this->submitAdmin(['installation_admin[plainPassword][second]' => 'un-autre-mot-de-passe']);
+
+        $this->assertResponseStatusCodeSame(422);
+        $this->assertSelectorTextContains('form', 'Les deux mots de passe ne correspondent pas.');
+    }
+
+    public function testAFirstnameIsRequired(): void
+    {
+        $this->unlock();
+
+        $this->submitAdmin(['installation_admin[firstname]' => '']);
+
+        $this->assertResponseStatusCodeSame(422);
+        $this->assertSelectorTextContains('form', 'Saisissez votre prénom.');
+    }
+
+    public function testAnAddressAlreadyTakenIsRefused(): void
+    {
+        $this->unlock();
+        $member = (new User())->setEmail('admin@lilas.example')->setPassword('x')->setFirstname('Paul');
+        $entityManager = static::getContainer()->get(EntityManagerInterface::class);
+        $entityManager->persist($member);
+        $entityManager->flush();
+
+        $this->submitAdmin([]);
+
+        $this->assertResponseStatusCodeSame(422);
+        $this->assertSelectorTextContains('form', 'Un compte existe déjà avec l\'adresse admin@lilas.example.');
+    }
+
+    /** Revenir en arrière ne crée pas un second administrateur. */
+    public function testOnceCreatedTheAdminIsNotAskedAgain(): void
+    {
+        $this->unlock();
+        $this->submitAdmin([]);
+
+        $this->client->request('GET', self::ADMIN);
+
+        $this->assertSelectorNotExists('form');
+        $this->assertSelectorTextContains('main', 'admin@lilas.example');
+        $this->assertSelectorExists('a[href="/installation/acces"]');
     }
 
     // ─── Les écrans suivants ───

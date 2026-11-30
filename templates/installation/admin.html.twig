@@ -1,9 +1,23 @@
 {% extends 'installation/_layout.html.twig' %}
 
-{# Provisoire : le formulaire arrive à l'étape 6 du bloc 3. #}
-
 {% block h1 %}Étape 3 sur 5 – Premier administrateur{% endblock %}
 
 {% block body %}
-	<p class="mb-0">Compte de l'administrateur de l'instance.</p>
+	{% if admin %}
+		<p>
+			Le compte administrateur <strong>{{ admin.email }}</strong> existe.
+			Vous vous connecterez avec lui à la fin de l'installation.
+		</p>
+		<a href="{{ path('app_installation_access') }}" class="btn btn-primary">Continuer</a>
+	{% else %}
+		<p>
+			Ce compte gère l'instance depuis le back-office : réglages, comptes, organisations.
+			Il est créé vérifié, sans e-mail de confirmation.
+		</p>
+
+		{{ form_start(form, {'attr': {'novalidate': 'novalidate'}}) }}
+			{{ form_widget(form) }}
+			<button type="submit" class="btn btn-primary">Créer le compte</button>
+		{{ form_end(form) }}
+	{% endif %}
 {% endblock %}

@@ -2,8 +2,11 @@
 
 namespace App\Controller\Public;
 
+use App\Form\InstallationAdminType;
 use App\Form\InstallationTokenType;
 use App\Form\InstanceSettingsType;
+use App\Repository\UserRepository;
+use App\Service\AccountCreator;
 use App\Service\InstallationRequirements;
 use App\Service\InstallationToken;
 use App\Service\InstanceSettingsProvider;
@@ -103,14 +106,52 @@ final class InstallationController extends AbstractController
         );
     }
 
-    #[Route('/administrateur', name: 'app_installation_admin', methods: ['GET'])]
-    public function admin(Request $request): Response
+    /**
+     * Écran 3 : le premier administrateur, vérifié d'office. S'il en existe
+     * déjà un (retour en arrière, ou compte créé par app:create-user), l'écran
+     * le montre au lieu d'en créer un second.
+     */
+    #[Route('/administrateur', name: 'app_installation_admin', methods: ['GET', 'POST'])]
+    public function admin(Request $request, UserRepository $users, AccountCreator $accountCreator): Response
     {
         if ($blocked = $this->blocked($request)) {
             return $blocked;
         }
 
-        return $this->render('installation/admin.html.twig');
+        if ($existing = $users->findOneInstanceAdmin()) {
+            return $this->render('installation/admin.html.twig', ['admin' => $existing, 'form' => null]);
+        }
+
+        $form = $this->createForm(InstallationAdminType::class);
+        $form->handleRequest($request);
+
+        if ($form->isSubmitted() && $form->isValid()) {
+            try {
+                $accountCreator->create(
+                    $form->get('email')->getData(),
+                    $form->get('plainPassword')->getData(),
+                    trim($form->get('firstname')->getData()),
+                    verified: true,
+                    roles: ['ROLE_ADMIN'],
+                );
+
+                return $this->redirectToRoute('app_installation_access');
+            } catch (\InvalidArgumentException|\DomainException $exception) {
+                $form->get('email')->addError(new FormError($exception->getMessage()));
+            }
+        }
+
+        return $this->render('installation/admin.html.twig', ['admin' => null, 'form' => $form]);
+    }
+
+    #[Route('/acces', name: 'app_installation_access', methods: ['GET'])]
+    public function access(Request $request): Response
+    {
+        if ($blocked = $this->blocked($request)) {
+            return $blocked;
+        }
+
+        return $this->render('installation/access.html.twig');
     }
 
     /**

@@ -42,6 +42,23 @@ class UserRepository extends ServiceEntityRepository implements PasswordUpgrader
     }
 
     /**
+     * Un administrateur de l'instance (ROLE_ADMIN), s'il en existe un.
+     *
+     * Les rôles sont stockés en JSON : la recherche porte sur le texte, entre
+     * guillemets pour ne pas confondre ROLE_ADMIN avec ROLE_ADMIN_QUELQUECHOSE.
+     */
+    public function findOneInstanceAdmin(): ?User
+    {
+        return $this->createQueryBuilder('u')
+            ->where('u.roles LIKE :role')
+            ->setParameter('role', '%"ROLE_ADMIN"%')
+            ->orderBy('u.id', 'ASC')
+            ->setMaxResults(1)
+            ->getQuery()
+            ->getOneOrNullResult();
+    }
+
+    /**
      * Recherche un compte par email, prénom ou nom.
      *
      * @return User[]
