@@ -9,7 +9,7 @@
 			| Arkalib</title>
 		<link rel="stylesheet" href="{{ asset('vendor/bootstrap/css/bootstrap.min.css') }}">
 		<script src="{{ asset('vendor/bootstrap/js/bootstrap.bundle.min.js') }}" defer></script>
-		<link rel="stylesheet" href="{{ asset('css/main-style.css') }}?v=5">
+		<link rel="stylesheet" href="{{ asset('css/main-style.css') }}?v=8">
 		<meta name="turbo-cache-control" content="no-cache"> {% block stylesheets %}{% endblock %}
 
 		</head>
@@ -26,6 +26,9 @@
 					   sur les 51 templates qui héritent de ce fichier. #}
 					{% block body %}{% endblock %}
 				</div>
+				{% if app.user %}
+					{% include "components/_app_footer.html.twig" %}
+				{% endif %}
 			</main>
 
 			{% if not app.user %}

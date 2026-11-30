@@ -253,6 +253,30 @@ body.loading * {
     padding-left: 60px;
     padding-top: var(--ark-header-height);
     min-height: 100vh;
+    /* Colonne : le pied de page descend en bas de l'écran sur une page courte. */
+    display: flex;
+    flex-direction: column;
+}
+
+
+/* =============================================
+   ESPACE CONNECTÉ – Pied de page
+   ============================================= */
+
+.app-footer {
+    margin-top: auto;
+    padding: 1.5rem 1rem;
+    text-align: center;
+    font-size: 0.8125rem;
+    color: var(--ark-text-muted);
+}
+
+.app-footer a {
+    color: inherit;
+}
+
+.app-footer a:hover {
+    color: var(--ark-secondary);
 }
 
 
