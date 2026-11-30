@@ -2,16 +2,14 @@
 
 namespace App\Command;
 
-use App\Entity\User;
-use App\Repository\UserRepository;
-use Doctrine\ORM\EntityManagerInterface;
+use App\Service\AccountCreator;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputArgument;
 use Symfony\Component\Console\Input\InputInterface;
+use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\Console\Style\SymfonyStyle;
-use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 
 #[AsCommand(
     name: 'app:create-user',
@@ -22,9 +20,7 @@ class CreateUserCommand extends Command
     private const ALLOWED_ROLES = ['ROLE_USER', 'ROLE_ADMIN', 'ROLE_SUPER_ADMIN'];
 
     public function __construct(
-        private readonly EntityManagerInterface $entityManager,
-        private readonly UserRepository $userRepository,
-        private readonly UserPasswordHasherInterface $passwordHasher,
+        private readonly AccountCreator $accountCreator,
     ) {
         parent::__construct();
     }
@@ -36,10 +32,11 @@ class CreateUserCommand extends Command
             ->addArgument('password', InputArgument::REQUIRED, 'Mot de passe en clair')
             ->addArgument('verified', InputArgument::OPTIONAL, 'Compte vérifié : true ou false', 'true')
             ->addArgument('role', InputArgument::OPTIONAL, 'ROLE_USER, ROLE_ADMIN ou ROLE_SUPER_ADMIN', 'ROLE_USER')
+            ->addOption('firstname', null, InputOption::VALUE_REQUIRED, 'Prénom (sans lui, il sera demandé à la première connexion)')
             ->setHelp(<<<'HELP'
                 Exemples :
 
-                  <info>php bin/console app:create-user admin@arkalib.fr Motdepasse123 true ROLE_ADMIN</info>
+                  <info>php bin/console app:create-user admin@arkalib.fr Motdepasse123 true ROLE_ADMIN --firstname=Marie</info>
                   <info>php bin/console app:create-user membre@arkalib.fr Motdepasse123</info>
                 HELP);
     }
@@ -58,12 +55,6 @@ class CreateUserCommand extends Command
         $role = strtoupper($input->getArgument('role'));
         if (!str_starts_with($role, 'ROLE_')) {
             $role = 'ROLE_' . $role;
-        }
-
-        if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
-            $io->error(sprintf('"%s" n\'est pas une adresse email valide.', $email));
-
-            return Command::INVALID;
         }
 
         if (null === $verified) {
@@ -85,21 +76,17 @@ class CreateUserCommand extends Command
             return Command::INVALID;
         }
 
-        if ($this->userRepository->findOneBy(['email' => $email])) {
-            $io->error(sprintf('Un compte existe déjà avec l\'adresse %s.', $email));
+        try {
+            $this->accountCreator->create($email, $password, $input->getOption('firstname'), $verified, [$role]);
+        } catch (\InvalidArgumentException $exception) {
+            $io->error($exception->getMessage());
+
+            return Command::INVALID;
+        } catch (\DomainException $exception) {
+            $io->error($exception->getMessage());
 
             return Command::FAILURE;
         }
-
-        $user = new User();
-        $user->setEmail($email);
-        $user->setPassword($this->passwordHasher->hashPassword($user, $password));
-        $user->setIsVerified($verified);
-        // ROLE_USER est déjà ajouté par User::getRoles(), inutile de le stocker en base.
-        $user->setRoles('ROLE_USER' === $role ? [] : [$role]);
-
-        $this->entityManager->persist($user);
-        $this->entityManager->flush();
 
         $io->success(sprintf(
             'Utilisateur %s créé (rôle : %s, vérifié : %s).',
