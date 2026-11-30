@@ -131,6 +131,8 @@ final class EmailVerificationPolicyTest extends WebTestCase
     /** Non exigée, la vérification n'empêche personne d'entrer : rien à signaler. */
     public function testTheBackOfficeDoesNotRaiseUnverifiedAccountsOtherwise(): void
     {
+        // Sans e-mail de test, le tableau de bord le signalerait aussi.
+        $this->instanceSettings()->markTestEmailSent();
         $this->verificationNotRequired();
         $this->client->loginUser($this->createUser('admin@example.com', ['ROLE_ADMIN']));
         $this->createUser('jamais@example.com', verified: false);

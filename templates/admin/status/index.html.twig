@@ -1,0 +1,102 @@
+{% extends 'user_base.html.twig' %}
+
+{% block stylesheets %}
+	{{ include('admin/_stylesheets.html.twig') }}
+{% endblock %}
+
+{% block title %}État de l'instance{% endblock %}
+
+{% block body %}
+	<div class="container py-4 py-md-5">
+
+		{# ─── Breadcrumb ─── #}
+		<nav aria-label="breadcrumb" class="mb-3">
+			<ol class="breadcrumb mb-0 small">
+				<li class="breadcrumb-item">
+					<a href="{{ path('app_back_office') }}">Administration</a>
+				</li>
+				<li class="breadcrumb-item active" aria-current="page">État de l'instance</li>
+			</ol>
+		</nav>
+
+		{# ─── Header ─── #}
+		<div class="mb-4">
+			<h1 class="fw-bold fs-2 mb-1">État de l'instance</h1>
+			<p class="text-secondary mb-0">
+				Les vérifications faites à l'installation, relues à l'instant. Cette page ne modifie rien.
+			</p>
+		</div>
+
+		{# ─── Serveur ───
+		   Chaque état porte un symbole et un libellé lisible par un lecteur
+		   d'écran : la couleur seule ne dit rien à qui ne la distingue pas. #}
+		<div class="card admin-table-card shadow-sm mb-4">
+			<div class="card-header d-flex align-items-center gap-2">
+				{{ ux_icon('lucide:server', {width: '16', height: '16'}) }}
+				<h2 class="fw-semibold text-dark fs-6 mb-0">Serveur</h2>
+			</div>
+			<div class="card-body p-4">
+				<ul class="list-unstyled mb-0">
+					{% for check in checks %}
+						<li class="requirement {{ check.passed ? 'requirement-passed' : 'requirement-failed' }} d-flex gap-2 mb-2">
+							<span aria-hidden="true" class="fw-bold {{ check.passed ? 'text-success' : 'text-danger' }}">{{ check.passed ? '✓' : '✗' }}</span>
+							<div>
+								<span class="visually-hidden">{{ check.passed ? 'Réussi :' : 'Échec :' }}</span>
+								{{ check.label }}
+								{% if check.help %}
+									<div class="small text-secondary">{{ check.help }}</div>
+								{% endif %}
+							</div>
+						</li>
+					{% endfor %}
+				</ul>
+				{% if not allPassed %}
+					<p class="small text-secondary mt-3 mb-0">
+						Ces points se corrigent sur le serveur, pas depuis cette page. Rechargez-la ensuite pour vérifier.
+					</p>
+				{% endif %}
+			</div>
+		</div>
+
+		{# ─── E-mails ─── #}
+		<div class="card admin-table-card shadow-sm mb-4">
+			<div class="card-header d-flex align-items-center gap-2">
+				{{ ux_icon('lucide:mail', {width: '16', height: '16'}) }}
+				<h2 class="fw-semibold text-dark fs-6 mb-0">E-mails</h2>
+			</div>
+			<div class="card-body p-4">
+				<dl class="row mb-3">
+					<dt class="col-sm-4 fw-normal text-secondary">Expéditeur</dt>
+					<dd class="col-sm-8">{{ mail_sender.address.name }} &lt;{{ mail_sender.address.address }}&gt;</dd>
+
+					<dt class="col-sm-4 fw-normal text-secondary">Dernier e-mail de test</dt>
+					<dd class="col-sm-8 test-email-status">
+						{% if settings.testEmailSentAt %}
+							parti le {{ settings.testEmailSentAt|date('d/m/Y à H:i') }}
+						{% else %}
+							<span class="text-danger">jamais envoyé</span>
+						{% endif %}
+					</dd>
+				</dl>
+
+				{% if not settings.testEmailSentAt %}
+					<div class="alert alert-warning small" role="status">
+						Rien ne garantit encore que les invitations et les liens de mot de passe partent.
+						Envoyez un e-mail de test pour le vérifier.
+					</div>
+				{% endif %}
+
+				<form method="post" action="{{ path('app_admin_status_test_email') }}">
+					<input type="hidden" name="_token" value="{{ csrf_token('admin_test_email') }}">
+					<button type="submit" class="btn btn-outline-primary rounded-pill px-4">Envoyer un e-mail de test</button>
+				</form>
+				<p class="small text-secondary mt-2 mb-0">
+					Il part vers votre adresse, {{ app.user.email }}. L'expéditeur se règle dans les
+					<a href="{{ path('app_admin_settings') }}">paramètres de l'instance</a>, le serveur d'e-mails
+					dans <code>MAILER_DSN</code> du fichier <code>.env.local</code>.
+				</p>
+			</div>
+		</div>
+
+	</div>
+{% endblock %}

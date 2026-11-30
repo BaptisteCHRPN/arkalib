@@ -7,12 +7,15 @@ use App\Entity\Invitation;
 use App\Entity\Organization;
 use App\Entity\User;
 use App\Enum\OrganizationRole;
+use App\Tests\InstanceSettingsTrait;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
 final class BackOfficeControllerTest extends WebTestCase
 {
+    use InstanceSettingsTrait;
+
     private KernelBrowser $client;
     private EntityManagerInterface $entityManager;
 
@@ -147,6 +150,8 @@ final class BackOfficeControllerTest extends WebTestCase
 
     public function testAHealthyInstallationSaysSo(): void
     {
+        $this->instanceSettings()->markTestEmailSent();
+        $this->saveInstanceSettings();
         $this->loginAsAdmin();
         $organization = $this->createOrganization('Saine', 'saine');
         $organization->addUser($this->createUser('marie@example.com'), OrganizationRole::ADMIN);

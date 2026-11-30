@@ -58,6 +58,10 @@
 				<div class="card-body p-4">
 					{{ form_row(form.senderName) }}
 					{{ form_row(form.senderEmail) }}
+					<p class="small text-secondary mb-0">
+						Après un changement, vérifiez que les e-mails partent : bouton « Envoyer un e-mail de test » sur la page
+						<a href="{{ path('app_admin_status') }}">État de l'instance</a>.
+					</p>
 				</div>
 			</div>
 

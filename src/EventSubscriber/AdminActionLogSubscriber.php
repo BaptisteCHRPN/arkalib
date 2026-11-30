@@ -165,6 +165,7 @@ class AdminActionLogSubscriber implements EventSubscriberInterface
             'app_admin_user_anonymize' => 'Anonymiser un compte',
 
             'app_admin_settings' => 'Modifier les paramètres de l\'instance',
+            'app_admin_status_test_email' => 'Envoyer un e-mail de test',
 
             'app_membre_organization_new' => 'Créer une organisation',
             'app_member_organization_edit' => 'Modifier une organisation',

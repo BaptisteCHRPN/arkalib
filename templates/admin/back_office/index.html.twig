@@ -109,7 +109,9 @@
 				   non vérifié n'est alors pas un problème à signaler. #}
 				{% set unverifiedToRaise = instance.settings.emailVerificationRequired ? counts.unverifiedUsers : 0 %}
 
-				{% if organizationsWithoutAdmin is empty and unverifiedToRaise == 0 and staleInvitations == 0 %}
+				{% set testEmailMissing = not instance.settings.testEmailSentAt %}
+
+				{% if organizationsWithoutAdmin is empty and unverifiedToRaise == 0 and staleInvitations == 0 and not testEmailMissing %}
 					<div class="attention-row attention-good d-flex align-items-center gap-2">
 						{{ ux_icon('lucide:check', {width: '16', height: '16', class: 'flex-shrink-0'}) }}
 						<span class="small">Rien à signaler.</span>
@@ -168,6 +170,19 @@
 							</span>
 							<div class="mt-1">
 								Leurs destinataires ont un lien qui ne fonctionne plus.
+							</div>
+						</div>
+					</div>
+				{% endif %}
+
+				{% if testEmailMissing %}
+					<div class="attention-row attention-warning d-flex align-items-start gap-2">
+						{{ ux_icon('lucide:mail', {width: '16', height: '16', class: 'flex-shrink-0 mt-1'}) }}
+						<div class="small">
+							<span class="fw-semibold">Aucun e-mail de test envoyé</span>
+							<div class="mt-1">
+								Rien ne garantit que les invitations et les liens de mot de passe partent.
+								<a href="{{ path('app_admin_status') }}" class="text-decoration-underline">Envoyer un e-mail de test</a>
 							</div>
 						</div>
 					</div>
@@ -376,6 +391,32 @@
 					<div class="flex-grow-1">
 						<h5 class="fw-semibold mb-1 fs-6">Paramètres de l'instance</h5>
 						<p class="text-secondary mb-0 small">Identité, politique d'accès, e-mails</p>
+					</div>
+					<div class="card-arrow text-muted d-none d-sm-block">
+						{{ ux_icon('entypo:chevron-right', {
+                            width: '18',
+                            height: '18',
+                            fill: 'none',
+                            stroke: 'currentColor'
+                        }) }}
+					</div>
+				</a>
+			</div>
+
+			{# État de l'instance #}
+			<div class="col-12 col-sm-6 col-lg-4">
+				<a href="{{ path('app_admin_status') }}" class="admin-card card-users card shadow-sm h-100 d-flex flex-row align-items-center p-3 p-md-4 gap-3">
+					<div class="card-icon-box icon-users d-flex align-items-center justify-content-center">
+						{{ ux_icon('lucide:activity', {
+                            width: '22',
+                            height: '22',
+                            fill: 'none',
+                            stroke: 'currentColor'
+                        }) }}
+					</div>
+					<div class="flex-grow-1">
+						<h5 class="fw-semibold mb-1 fs-6">État de l'instance</h5>
+						<p class="text-secondary mb-0 small">Serveur, migrations, e-mail de test</p>
 					</div>
 					<div class="card-arrow text-muted d-none d-sm-block">
 						{{ ux_icon('entypo:chevron-right', {
