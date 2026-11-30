@@ -1,9 +1,30 @@
 {% extends 'installation/_layout.html.twig' %}
 
-{# Provisoire : le formulaire arrive à l'étape 8 du bloc 3. #}
-
 {% block h1 %}Étape 5 sur 5 – E-mails{% endblock %}
 
 {% block body %}
-	<p class="mb-0">Expéditeur des e-mails de l'instance.</p>
+	<p>
+		Le nom et l'adresse qui apparaissent comme expéditeur des e-mails d'Arkalib (invitations,
+		vérifications d'adresse, mots de passe). Le serveur d'envoi lui-même se règle dans le fichier
+		<code>.env.local</code> du serveur (<code>MAILER_DSN</code>).
+	</p>
+
+	{{ form_start(form, {'attr': {'novalidate': 'novalidate'}}) }}
+		{{ form_widget(form) }}
+
+		<div class="d-flex flex-wrap gap-2">
+			{% if admin %}
+				<button type="submit" name="action" value="test" class="btn btn-outline-primary">Envoyer un e-mail de test</button>
+			{% endif %}
+			<button type="submit" name="action" value="continue" class="btn btn-primary">Continuer</button>
+		</div>
+	{{ form_end(form) }}
+
+	{% if admin %}
+		<p class="small text-secondary mt-3 mb-0">L'e-mail de test part vers {{ admin.email }}.</p>
+	{% else %}
+		<p class="small text-secondary mt-3 mb-0">
+			Créez d'abord le compte administrateur (étape 3) : c'est à lui que l'e-mail de test est envoyé.
+		</p>
+	{% endif %}
 {% endblock %}

@@ -68,6 +68,13 @@ class InstanceSettings
     #[Assert\Length(max: 180)]
     private ?string $senderEmail = null;
 
+    /**
+     * Dernier e-mail de test parti sans erreur. Null : jamais, ce que le
+     * rapport d'état du back-office signale.
+     */
+    #[ORM\Column(nullable: true)]
+    private ?\DateTimeImmutable $testEmailSentAt = null;
+
     /** Fin de l'assistant d'installation. Null tant qu'il n'a pas été mené à terme. */
     #[ORM\Column(nullable: true)]
     private ?\DateTimeImmutable $installedAt = null;
@@ -163,6 +170,18 @@ class InstanceSettings
     public function setSenderEmail(?string $senderEmail): static
     {
         $this->senderEmail = $senderEmail;
+
+        return $this;
+    }
+
+    public function getTestEmailSentAt(): ?\DateTimeImmutable
+    {
+        return $this->testEmailSentAt;
+    }
+
+    public function markTestEmailSent(): static
+    {
+        $this->testEmailSentAt = new \DateTimeImmutable();
 
         return $this;
     }

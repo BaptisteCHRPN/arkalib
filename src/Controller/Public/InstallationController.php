@@ -10,6 +10,7 @@ use App\Service\AccountCreator;
 use App\Service\InstallationRequirements;
 use App\Service\InstallationToken;
 use App\Service\InstanceSettingsProvider;
+use App\Service\TestEmailSender;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Form\FormError;
@@ -156,23 +157,65 @@ final class InstallationController extends AbstractController
         );
     }
 
-    #[Route('/emails', name: 'app_installation_emails', methods: ['GET'])]
-    public function emails(Request $request): Response
+    /**
+     * Écran 5 : l'expéditeur des e-mails. « Envoyer un e-mail de test »
+     * enregistre d'abord ce qui est saisi, pour que le test parte avec, puis
+     * l'envoie à l'administrateur créé à l'écran 3 et revient sur l'écran.
+     */
+    #[Route('/emails', name: 'app_installation_emails', methods: ['GET', 'POST'])]
+    public function emails(Request $request, UserRepository $users, TestEmailSender $testEmail): Response
+    {
+        $admin = $users->findOneInstanceAdmin();
+
+        return $this->settingsScreen(
+            $request,
+            InstanceSettingsType::SECTION_EMAILS,
+            'installation/emails.html.twig',
+            'app_installation_summary',
+            ['admin' => $admin],
+            function () use ($request, $admin, $testEmail): ?Response {
+                if ('test' !== $request->request->get('action') || null === $admin) {
+                    return null;
+                }
+
+                try {
+                    $testEmail->sendTo($admin->getEmail());
+                    $this->addFlash('success', sprintf('E-mail de test envoyé à %s. Vérifiez qu\'il est bien arrivé, y compris dans les indésirables.', $admin->getEmail()));
+                } catch (\Throwable $exception) {
+                    $this->addFlash('error', sprintf('L\'e-mail de test n\'est pas parti : %s Vérifiez MAILER_DSN dans le fichier .env.local du serveur.', $exception->getMessage()));
+                }
+
+                return $this->redirectToRoute('app_installation_emails');
+            },
+        );
+    }
+
+    #[Route('/recapitulatif', name: 'app_installation_summary', methods: ['GET'])]
+    public function summary(Request $request): Response
     {
         if ($blocked = $this->blocked($request)) {
             return $blocked;
         }
 
-        return $this->render('installation/emails.html.twig');
+        return $this->render('installation/summary.html.twig');
     }
 
     /**
      * Un écran de réglages : une section d'InstanceSettingsType, enregistrée
      * dans la ligne de réglages. Le premier écran enregistré la crée ;
      * installedAt reste vide, si bien que le verrou tient jusqu'au bout.
+     *
+     * @param array<string, mixed>          $viewParameters variables de plus pour le template
+     * @param (\Closure(): ?Response)|null $afterSave      une fois enregistré : sa réponse, ou null pour passer à l'écran suivant
      */
-    private function settingsScreen(Request $request, string $section, string $template, string $nextRoute): Response
-    {
+    private function settingsScreen(
+        Request $request,
+        string $section,
+        string $template,
+        string $nextRoute,
+        array $viewParameters = [],
+        ?\Closure $afterSave = null,
+    ): Response {
         if ($blocked = $this->blocked($request)) {
             return $blocked;
         }
@@ -185,10 +228,10 @@ final class InstallationController extends AbstractController
             $this->entityManager->persist($settings);
             $this->entityManager->flush();
 
-            return $this->redirectToRoute($nextRoute);
+            return ($afterSave ? $afterSave() : null) ?? $this->redirectToRoute($nextRoute);
         }
 
-        return $this->render($template, ['form' => $form]);
+        return $this->render($template, ['form' => $form] + $viewParameters);
     }
 
     /**

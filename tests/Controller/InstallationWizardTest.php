@@ -326,6 +326,81 @@ final class InstallationWizardTest extends WebTestCase
         $this->assertFalse($settings->isInstalled());
     }
 
+    // ─── Écran 5 : e-mails ───
+
+    private const EMAILS = '/installation/emails';
+
+    private function submitEmails(string $button): void
+    {
+        $crawler = $this->client->request('GET', self::EMAILS);
+        $this->client->submit($crawler->selectButton($button)->form([
+            'instance_settings[senderName]' => 'Les Lilas',
+            'instance_settings[senderEmail]' => 'compta@lilas.example',
+        ]));
+    }
+
+    public function testContinueSavesTheSender(): void
+    {
+        $this->unlock();
+
+        $this->submitEmails('Continuer');
+
+        $this->assertResponseRedirects('/installation/recapitulatif');
+        $this->assertEmailCount(0);
+        $settings = $this->storedSettings();
+        $this->assertSame('Les Lilas', $settings->getSenderName());
+        $this->assertSame('compta@lilas.example', $settings->getSenderEmail());
+        $this->assertNull($settings->getTestEmailSentAt());
+    }
+
+    /**
+     * Le test part vers l'administrateur créé à l'écran 3, avec l'expéditeur
+     * tel qu'il vient d'être saisi : il est enregistré avant l'envoi.
+     */
+    public function testTheTestEmailGoesToTheAdminFromTheSenderJustEntered(): void
+    {
+        $this->unlock();
+        $this->submitAdmin([]);
+
+        $this->submitEmails('Envoyer un e-mail de test');
+
+        $this->assertEmailCount(1);
+        $email = $this->getMailerMessage();
+        $this->assertEmailAddressContains($email, 'To', 'admin@lilas.example');
+        $this->assertEmailAddressContains($email, 'From', 'compta@lilas.example');
+        $this->assertNotNull($this->storedSettings()->getTestEmailSentAt());
+
+        $this->assertResponseRedirects(self::EMAILS);
+        $this->client->followRedirect();
+        $this->assertSelectorTextContains('main', 'E-mail de test envoyé à admin@lilas.example');
+    }
+
+    public function testWithoutAnAdminThereIsNobodyToSendTheTestTo(): void
+    {
+        $this->unlock();
+
+        $this->client->request('GET', self::EMAILS);
+
+        $this->assertSelectorNotExists('button[value="test"]');
+        $this->assertSelectorTextContains('main', 'Créez d\'abord le compte administrateur');
+    }
+
+    public function testAnInvalidSenderIsNeitherSavedNorTried(): void
+    {
+        $this->unlock();
+        $this->submitAdmin([]);
+        $crawler = $this->client->request('GET', self::EMAILS);
+
+        $this->client->submit($crawler->selectButton('Envoyer un e-mail de test')->form([
+            'instance_settings[senderEmail]' => 'pas-une-adresse',
+        ]));
+
+        $this->assertResponseStatusCodeSame(422);
+        $this->assertEmailCount(0);
+        // Rien d'enregistré : la ligne n'existe même pas encore ici.
+        $this->assertNull($this->storedSettings()?->getSenderEmail());
+    }
+
     // ─── Les écrans suivants ───
 
     public function testTheNextScreensRequireTheToken(): void

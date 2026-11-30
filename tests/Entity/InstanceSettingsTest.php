@@ -29,6 +29,18 @@ final class InstanceSettingsTest extends TestCase
         $this->assertNull($settings->getSenderEmail(), 'null : on garde MAILER_FROM_ADDRESS');
     }
 
+    /** Le rapport d'état du back-office signalera un e-mail de test jamais envoyé. */
+    public function testATestEmailIsRecordedWhenSent(): void
+    {
+        $settings = new InstanceSettings();
+        $this->assertNull($settings->getTestEmailSentAt());
+        $before = new \DateTimeImmutable();
+
+        $settings->markTestEmailSent();
+
+        $this->assertGreaterThanOrEqual($before, $settings->getTestEmailSentAt());
+    }
+
     public function testANewInstanceIsNotInstalled(): void
     {
         $settings = new InstanceSettings();
