@@ -1,9 +1,29 @@
 {% extends 'installation/_layout.html.twig' %}
 
-{# Provisoire : les vérifications arrivent à l'étape 4 du bloc 3. #}
-
-{% block h1 %}Prérequis{% endblock %}
+{% block h1 %}Étape 1 sur 5 – Prérequis{% endblock %}
 
 {% block body %}
-	<p class="mb-0">Vérification du serveur.</p>
+	<p>Arkalib vérifie que le serveur peut le faire fonctionner. Cet écran ne modifie rien.</p>
+
+	<ul class="list-unstyled mb-4">
+		{% for check in checks %}
+			<li class="requirement {{ check.passed ? 'requirement-passed' : 'requirement-failed' }} d-flex gap-2 mb-2">
+				<span aria-hidden="true" class="fw-bold {{ check.passed ? 'text-success' : 'text-danger' }}">{{ check.passed ? '✓' : '✗' }}</span>
+				<div>
+					<span class="visually-hidden">{{ check.passed ? 'Réussi :' : 'Échec :' }}</span>
+					{{ check.label }}
+					{% if check.help %}
+						<div class="small text-secondary">{{ check.help }}</div>
+					{% endif %}
+				</div>
+			</li>
+		{% endfor %}
+	</ul>
+
+	{% if allPassed %}
+		<a href="{{ path('app_installation_identity') }}" class="btn btn-primary">Continuer</a>
+	{% else %}
+		<p class="small text-secondary">Corrigez les points en rouge, puis vérifiez à nouveau.</p>
+		<a href="{{ path('app_installation_requirements') }}" class="btn btn-outline-primary">Vérifier à nouveau</a>
+	{% endif %}
 {% endblock %}

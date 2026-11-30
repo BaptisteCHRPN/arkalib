@@ -36,6 +36,13 @@ services:
     # add more service definitions when explicit configuration is needed
     # please note that last definitions always *replace* previous ones
 
+    # L'état des migrations, pour l'écran des prérequis de l'assistant.
+    # Paresseux : construit seulement à l'appel, dans un try, pour qu'une base
+    # injoignable s'affiche comme telle au lieu de faire planter la page.
+    Doctrine\Migrations\Version\MigrationStatusCalculator:
+        factory: ['@doctrine.migrations.dependency_factory', 'getMigrationStatusCalculator']
+        lazy: true
+
 when@test:
     parameters:
         # Les tests ne touchent jamais au vrai jeton d'une installation.

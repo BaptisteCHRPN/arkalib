@@ -3,6 +3,7 @@
 namespace App\Controller\Public;
 
 use App\Form\InstallationTokenType;
+use App\Service\InstallationRequirements;
 use App\Service\InstallationToken;
 use App\Service\InstanceSettingsProvider;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -67,15 +68,36 @@ final class InstallationController extends AbstractController
         return $this->render('installation/index.html.twig', ['form' => $form]);
     }
 
+    /**
+     * Écran 1 : affichage seul. « Continuer » n'apparaît que si tout est vert :
+     * sans base joignable ni migrations, les écrans suivants ne pourraient
+     * rien enregistrer.
+     */
     #[Route('/prerequis', name: 'app_installation_requirements', methods: ['GET'])]
-    public function requirements(Request $request): Response
+    public function requirements(Request $request, InstallationRequirements $requirements): Response
     {
         $this->denyOnceInstalled();
         if (!$this->isUnlocked($request)) {
             return $this->redirectToRoute('app_installation');
         }
 
-        return $this->render('installation/requirements.html.twig');
+        $checks = $requirements->check();
+
+        return $this->render('installation/requirements.html.twig', [
+            'checks' => $checks,
+            'allPassed' => $requirements->allPassed($checks),
+        ]);
+    }
+
+    #[Route('/identite', name: 'app_installation_identity', methods: ['GET'])]
+    public function identity(Request $request): Response
+    {
+        $this->denyOnceInstalled();
+        if (!$this->isUnlocked($request)) {
+            return $this->redirectToRoute('app_installation');
+        }
+
+        return $this->render('installation/identity.html.twig');
     }
 
     private function isUnlocked(Request $request): bool

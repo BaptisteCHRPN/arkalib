@@ -98,6 +98,35 @@ final class InstallationWizardTest extends WebTestCase
         $this->assertResponseRedirects(self::REQUIREMENTS);
     }
 
+    // ─── Écran 1 : prérequis ───
+
+    public function testTheRequirementsScreenListsEveryCheck(): void
+    {
+        $this->unlock();
+        $this->client->followRedirect();
+
+        $this->assertSelectorCount(5, '.requirement');
+        // La base de test répond : cette ligne au moins est verte.
+        $this->assertSelectorTextContains('.requirement-passed:nth-child(4)', 'Base de données joignable');
+    }
+
+    /**
+     * « Continuer » si et seulement si rien n'est en rouge. Le résultat réel
+     * dépend de la base de test (créée par schema:create, sans migrations) :
+     * on vérifie la règle, pas un état du poste.
+     */
+    public function testContinueIsOfferedOnlyWhenEverythingPasses(): void
+    {
+        $this->unlock();
+        $crawler = $this->client->followRedirect();
+
+        $anyFailure = $crawler->filter('.requirement-failed')->count() > 0;
+        $continue = $crawler->filter('a[href="/installation/identite"]')->count() > 0;
+
+        $this->assertSame(!$anyFailure, $continue);
+        $this->assertSame($anyFailure, $crawler->selectLink('Vérifier à nouveau')->count() > 0);
+    }
+
     // ─── Les écrans suivants ───
 
     public function testTheNextScreensRequireTheToken(): void
