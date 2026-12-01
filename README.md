@@ -154,6 +154,50 @@ Tous ces réglages restent modifiables ensuite dans le back-office, rubrique
 > Si un compte administrateur existe déjà (créé avec `app:create-user`), l'étape 3 le
 > reconnaît et n'en crée pas de second.
 
+### 9. Après l'installation : le back-office
+
+Connecté avec le compte administrateur, ouvrez l'administration (`/admin/backoffice`).
+Le tableau de bord liste les **points d'attention** : ce qui reste à faire y apparaît
+tant que ce n'est pas réglé.
+
+**Rédiger les mentions légales** (`/admin/mentions-legales`). Un site ouvert au public
+doit indiquer qui l'édite et qui l'héberge. À la première ouverture, le formulaire
+propose un modèle à compléter (éditeur, hébergeur, données personnelles, cookies) :
+remplacez les passages entre crochets, puis enregistrez.
+
+- Le texte s'écrit en Markdown (`##` pour un titre, `**gras**`, `-` pour une liste).
+  Le HTML n'est pas interprété : il s'affiche tel quel.
+- La page publique est `/mentions-legales`. Tant que rien n'est enregistré, elle
+  n'existe pas (404) et les pieds de page n'y renvoient pas.
+- Vider le texte retire la page.
+
+**Vérifier l'état de l'instance** (`/admin/etat`). La page reprend les vérifications de
+l'assistant (PHP, extensions, dossier `var/`, base de données, migrations) et permet
+d'**envoyer un e-mail de test** à votre adresse. Refaites-le après tout changement de
+`MAILER_DSN` ou de l'expéditeur.
+
+Les autres réglages (inscriptions, vérification d'e-mail, création d'organisations,
+expéditeur) se modifient dans « Paramètres de l'instance » (`/admin/parametres`).
+
+---
+
+### Mettre à jour une instance
+
+```bash
+git pull
+composer install --no-dev --optimize-autoloader
+php bin/console doctrine:migrations:migrate --no-interaction
+php bin/console importmap:install
+php bin/console asset-map:compile
+php bin/console cache:clear
+```
+
+Une instance qui a déjà des comptes est reconnue comme installée par les migrations :
+l'assistant ne se relance pas, et les réglages gardent le comportement d'avant
+(inscriptions ouvertes, vérification d'e-mail exigée, création d'organisations ouverte
+à tous). Pensez ensuite à rédiger vos mentions légales et à envoyer un e-mail de test
+depuis le back-office (étape 9).
+
 ---
 
 ### Créer des comptes en ligne de commande
@@ -205,7 +249,7 @@ En développement, il est recommandé d'utiliser **Mailpit** ou **Mailtrap** pou
 
 **Adresse d'expédition.** Tous les e-mails de l'application (invitation, vérification d'adresse, réinitialisation de mot de passe, changement d'adresse, e-mail de test) partent de l'expéditeur réglé dans l'assistant d'installation ou dans le back-office (« Paramètres de l'instance »). Tant qu'aucun n'est réglé, ce sont `MAILER_FROM_ADDRESS` et `MAILER_FROM_NAME` qui s'appliquent.
 
-Si vous auto-hébergez Arkalib, **utilisez impérativement une adresse appartenant à votre propre domaine**. Une adresse d'un domaine tiers sera rejetée par la plupart des serveurs destinataires (SPF/DKIM), ou refusée à l'envoi par votre propre serveur SMTP. L'e-mail de test de l'assistant permet de le vérifier avant d'inviter qui que ce soit.
+Si vous auto-hébergez Arkalib, **utilisez impérativement une adresse appartenant à votre propre domaine**. Une adresse d'un domaine tiers sera rejetée par la plupart des serveurs destinataires (SPF/DKIM), ou refusée à l'envoi par votre propre serveur SMTP. L'e-mail de test (dans l'assistant, puis à tout moment dans « État de l'instance ») permet de le vérifier avant d'inviter qui que ce soit.
 
 Pensez également à ajuster `DEFAULT_URI` : les liens contenus dans les e-mails envoyés hors contexte HTTP (tâches planifiées, commandes CLI) en dépendent.
 
