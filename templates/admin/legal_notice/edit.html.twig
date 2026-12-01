@@ -1,0 +1,61 @@
+{% extends 'user_base.html.twig' %}
+
+{% block stylesheets %}
+	{{ include('admin/_stylesheets.html.twig') }}
+{% endblock %}
+
+{% block title %}Mentions légales{% endblock %}
+
+{% block body %}
+	<div class="container py-4 py-md-5">
+
+		{# ─── Breadcrumb ─── #}
+		<nav aria-label="breadcrumb" class="mb-3">
+			<ol class="breadcrumb mb-0 small">
+				<li class="breadcrumb-item">
+					<a href="{{ path('app_back_office') }}">Administration</a>
+				</li>
+				<li class="breadcrumb-item active" aria-current="page">Mentions légales</li>
+			</ol>
+		</nav>
+
+		{# ─── Header ─── #}
+		<div class="mb-4">
+			<h1 class="fw-bold fs-2 mb-1">Mentions légales</h1>
+			<p class="text-secondary mb-0">
+				Le texte affiché à tous sur la page publique des mentions légales, et lié depuis le pied de page.
+			</p>
+		</div>
+
+		<div class="legal-notice-status mb-4">
+			{% if isDraft %}
+				<div class="alert alert-warning small mb-0" role="status">
+					Rien n'est encore publié. Voici un modèle : remplacez les passages entre crochets, puis enregistrez.
+				</div>
+			{% elseif notice.published %}
+				<div class="alert alert-success small mb-0" role="status">
+					Publiées sur <a href="{{ path('app_legals') }}" target="_blank" rel="noopener">{{ url('app_legals') }}<span class="visually-hidden">(s'ouvre dans un nouvel onglet)</span></a>.
+				</div>
+			{% else %}
+				<div class="alert alert-warning small mb-0" role="status">
+					Le texte est vide : la page n'est pas publiée et le pied de page n'y renvoie pas.
+				</div>
+			{% endif %}
+		</div>
+
+		{{ form_start(form) }}
+			<div class="card admin-table-card shadow-sm mb-4">
+				<div class="card-body p-4">
+					{{ form_row(form.content) }}
+				</div>
+			</div>
+
+			<button type="submit" class="btn btn-primary rounded-pill px-4">Enregistrer les mentions légales</button>
+		{{ form_end(form) }}
+
+		{% if notice.createdAt %}
+			{{ include('admin/_traceability.html.twig', { entity: notice, createdLabel: 'Premier enregistrement' }) }}
+		{% endif %}
+
+	</div>
+{% endblock %}

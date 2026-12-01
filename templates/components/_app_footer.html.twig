@@ -8,8 +8,10 @@
 		<a href="https://github.com/BaptisteCHRPN/arkalib/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">licence MIT<span class="visually-hidden">(s'ouvre dans un nouvel onglet)</span></a>
 		<span aria-hidden="true">·</span>
 		<a href="https://github.com/BaptisteCHRPN/arkalib" target="_blank" rel="noopener noreferrer">Code source<span class="visually-hidden">(s'ouvre dans un nouvel onglet)</span></a>
-		<span aria-hidden="true">·</span>
-		<a href="{{ path('app_legals') }}">Mentions légales</a>
+		{% if legal_notice.published %}
+			<span aria-hidden="true">·</span>
+			<a href="{{ path('app_legals') }}">Mentions légales</a>
+		{% endif %}
 	</p>
 	<p class="mb-0">
 		Avatars générés par

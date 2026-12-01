@@ -2,18 +2,34 @@
 
 namespace App\Controller\Public;
 
+use App\Service\LegalNoticeProvider;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 
 final class LegalsController extends AbstractController
 {
-    #[Route('/legals', name: 'app_legals')]
-    public function index(): Response
+    /**
+     * Les mentions rédigées par l'exploitant dans le back-office. Rien de
+     * rédigé : 404, et les pieds de page n'affichent pas le lien.
+     */
+    #[Route('/mentions-legales', name: 'app_legals', methods: ['GET'])]
+    public function index(LegalNoticeProvider $legalNotice): Response
     {
+        if (!$legalNotice->isPublished()) {
+            throw $this->createNotFoundException('Aucune mention légale n\'a été rédigée.');
+        }
+
         return $this->render('public/legals/legals.html.twig', [
-            'controller_name' => 'LegalsController',
+            'notice' => $legalNotice->notice(),
         ]);
+    }
+
+    /** L'ancienne adresse, peut-être notée ou indexée ailleurs. */
+    #[Route('/legals', name: 'app_legals_legacy', methods: ['GET'])]
+    public function legacy(): Response
+    {
+        return $this->redirectToRoute('app_legals', [], Response::HTTP_MOVED_PERMANENTLY);
     }
 
     // Les CGU d'un service que l'auteur n'exploite pas n'engagent personne :

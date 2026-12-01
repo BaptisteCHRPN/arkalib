@@ -3,6 +3,7 @@
 namespace App\Tests\Controller;
 
 use App\Entity\User;
+use App\Tests\LegalNoticeTrait;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -14,6 +15,8 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
  */
 final class AppFooterTest extends WebTestCase
 {
+    use LegalNoticeTrait;
+
     private KernelBrowser $client;
 
     protected function setUp(): void
@@ -52,6 +55,17 @@ final class AppFooterTest extends WebTestCase
         $this->assertSelectorExists('main .app-footer a[href="https://dicebear.com/"]');
         $this->assertSelectorExists('.app-footer a[href="https://creativecommons.org/licenses/by/4.0/"]');
         $this->assertSelectorTextContains('.app-footer', 'Matt Houser');
-        $this->assertSelectorExists('.app-footer a[href="/legals"]');
+        // Pas de mentions rédigées : pas de lien vers une page 404.
+        $this->assertSelectorNotExists('.app-footer a[href="/mentions-legales"]');
+    }
+
+    public function testTheLegalNoticeIsLinkedOncePublished(): void
+    {
+        $this->publishLegalNotice();
+        $this->login();
+
+        $this->client->request('GET', '/dashboard');
+
+        $this->assertSelectorExists('.app-footer a[href="/mentions-legales"]');
     }
 }

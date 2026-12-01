@@ -6,9 +6,11 @@
                     <a href="{{ path('app_home') }}" class="nav-link px-2 text-body-primary">Accueil</a>
                 </li>
             {% endif %}
-            <li class="nav-item">
-                <a href="{{ path('app_legals') }}" class="nav-link px-2 text-body-primary">Mentions légales</a>
-            </li>
+            {% if legal_notice.published %}
+                <li class="nav-item">
+                    <a href="{{ path('app_legals') }}" class="nav-link px-2 text-body-primary">Mentions légales</a>
+                </li>
+            {% endif %}
             {% if public_showcase_enabled %}
                 <li class="nav-item">
                     <a href="{{ path('app_cgv') }}" class="nav-link px-2 text-body-primary">Conditions générales de vente</a>

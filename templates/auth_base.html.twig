@@ -54,8 +54,11 @@
 				{# Les « · » sont dans des spans pour que la variante de connexion
 				   puisse les remplacer par un espacement ; ailleurs, rendu inchangé. #}
 				<p class="mb-0 auth-footer-links">
-					<a href="{{ path('app_legals') }}">Mentions légales</a>
-					<span class="auth-footer-sep" aria-hidden="true">·</span>
+					{# Pas de lien vers une page qui répondrait 404. #}
+					{% if legal_notice.published %}
+						<a href="{{ path('app_legals') }}">Mentions légales</a>
+						<span class="auth-footer-sep" aria-hidden="true">·</span>
+					{% endif %}
 					<span>Logiciel libre sous
 						<a href="https://github.com/BaptisteCHRPN/arkalib/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">licence MIT<span class="visually-hidden">(s'ouvre dans un nouvel onglet)</span></a></span>
 					<span class="auth-footer-sep" aria-hidden="true">·</span>

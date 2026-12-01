@@ -7,6 +7,7 @@ use App\Entity\Organization;
 use App\Entity\User;
 use App\Enum\OrganizationRole;
 use App\Tests\InstanceSettingsTrait;
+use App\Tests\LegalNoticeTrait;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -18,6 +19,7 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 final class EmailVerificationPolicyTest extends WebTestCase
 {
     use InstanceSettingsTrait;
+    use LegalNoticeTrait;
 
     private KernelBrowser $client;
     private EntityManagerInterface $entityManager;
@@ -131,8 +133,10 @@ final class EmailVerificationPolicyTest extends WebTestCase
     /** Non exigée, la vérification n'empêche personne d'entrer : rien à signaler. */
     public function testTheBackOfficeDoesNotRaiseUnverifiedAccountsOtherwise(): void
     {
-        // Sans e-mail de test, le tableau de bord le signalerait aussi.
+        // Sans e-mail de test ni mentions légales, le tableau de bord le
+        // signalerait aussi.
         $this->instanceSettings()->markTestEmailSent();
+        $this->publishLegalNotice();
         $this->verificationNotRequired();
         $this->client->loginUser($this->createUser('admin@example.com', ['ROLE_ADMIN']));
         $this->createUser('jamais@example.com', verified: false);

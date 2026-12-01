@@ -4,6 +4,7 @@ namespace App\Tests\Controller;
 
 use App\Entity\User;
 use App\Tests\InstanceSettingsTrait;
+use App\Tests\LegalNoticeTrait;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -16,6 +17,7 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 final class AuthLayoutTest extends WebTestCase
 {
     use InstanceSettingsTrait;
+    use LegalNoticeTrait;
 
     private KernelBrowser $client;
 
@@ -39,7 +41,7 @@ final class AuthLayoutTest extends WebTestCase
 
         $this->assertResponseIsSuccessful();
         $this->assertSelectorExists('.auth-layout .auth-brand a[href="/"]');
-        $this->assertSelectorExists('.auth-footer a[href="/legals"]');
+        $this->assertSelectorExists('.auth-footer a[href*="LICENSE"]');
         $this->assertSelectorNotExists('nav.navbar');
         // Un visiteur n'a rien à quitter.
         $this->assertSelectorNotExists('a[href="/logout"]');
@@ -82,7 +84,9 @@ final class AuthLayoutTest extends WebTestCase
 
     public function testOtherPublicPagesKeepTheSiteLayout(): void
     {
-        $this->client->request('GET', '/legals');
+        $this->publishLegalNotice();
+
+        $this->client->request('GET', '/mentions-legales');
 
         $this->assertResponseIsSuccessful();
         $this->assertSelectorNotExists('.auth-layout');

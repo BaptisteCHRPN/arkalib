@@ -8,6 +8,8 @@ twig:
         # Paramètres de l'instance : {{ instance.settings.tagline }}. Le service
         # ne lit la base qu'au premier appel, pas à chaque rendu.
         instance: '@App\Service\InstanceSettingsProvider'
+        # Mentions légales : {% if legal_notice.published %}. Même principe.
+        legal_notice: '@App\Service\LegalNoticeProvider'
 
 when@test:
     twig:

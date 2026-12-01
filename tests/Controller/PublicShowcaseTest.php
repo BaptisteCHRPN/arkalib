@@ -5,6 +5,7 @@ namespace App\Tests\Controller;
 use App\Entity\User;
 use App\Enum\RegistrationPolicy;
 use App\Tests\InstanceSettingsTrait;
+use App\Tests\LegalNoticeTrait;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -18,6 +19,7 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 final class PublicShowcaseTest extends WebTestCase
 {
     use InstanceSettingsTrait;
+    use LegalNoticeTrait;
 
     private const ENV = 'PUBLIC_SHOWCASE_ENABLED';
 
@@ -134,8 +136,9 @@ final class PublicShowcaseTest extends WebTestCase
         // bâtie sur base.html.twig : sans ce lien, il n'aurait aucune issue.
         $client = $this->clientWithShowcase(false);
         $client->loginUser($this->createUser());
+        $this->publishLegalNotice();
 
-        $client->request('GET', '/legals');
+        $client->request('GET', '/mentions-legales');
 
         $this->assertSelectorExists('header a[href="/logout"]');
     }

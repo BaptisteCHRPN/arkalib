@@ -1,0 +1,35 @@
+{#- Modèle proposé à la première rédaction des mentions légales.
+    Les crochets sont à remplacer ; l'exploitant peut tout réécrire.
+    Du Markdown, pas du HTML : pas d'échappement ici, il a lieu à l'affichage
+    (filtre safe_markdown). -#}
+{% autoescape false %}
+## Éditeur
+
+- **Nom de l'association :** [Nom de l'association]
+- **Siège social :** [Adresse complète]
+- **Numéro RNA ou SIREN :** [W000000000]
+- **Directeur ou directrice de la publication :** [Prénom Nom, qualité]
+- **Contact :** {{ contactEmail ?: '[adresse e-mail de contact]' }}
+
+## Hébergement
+
+- **Hébergeur :** [Nom de l'hébergeur]
+- **Adresse :** [Adresse complète de l'hébergeur]
+- **Téléphone :** [Numéro de téléphone de l'hébergeur]
+
+## Données personnelles
+
+- **Responsable du traitement :** [Nom de l'association]
+- **Finalité :** gestion des comptes et suivi des budgets des associations inscrites.
+- **Données collectées :** prénom, nom, adresse e-mail, mot de passe (enregistré sous forme chiffrée), organisations et données budgétaires saisies.
+- **Durée de conservation :** [durée], puis suppression ou anonymisation.
+- **Vos droits :** vous pouvez accéder à vos données, les rectifier, les effacer ou en demander la portabilité en écrivant à {{ contactEmail ?: '[adresse e-mail de contact]' }}. Vous pouvez aussi adresser une réclamation à la CNIL (cnil.fr).
+
+## Cookies
+
+Ce site n'utilise que les cookies nécessaires à son fonctionnement (session de connexion). Ils ne servent à aucune mesure d'audience ni à aucune publicité.
+
+## Logiciel
+
+Ce site fonctionne avec Arkalib, logiciel libre distribué sous licence MIT.
+{% endautoescape %}
