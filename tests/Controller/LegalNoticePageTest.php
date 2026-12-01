@@ -2,7 +2,9 @@
 
 namespace App\Tests\Controller;
 
+use App\Entity\User;
 use App\Tests\LegalNoticeTrait;
+use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
@@ -70,6 +72,28 @@ final class LegalNoticePageTest extends WebTestCase
         $this->assertSelectorNotExists('.legal-notice script');
         $this->assertSelectorTextContains('.legal-notice', "<script>alert('x')</script>");
         $this->assertSelectorNotExists('.legal-notice a[href^="javascript"]');
+    }
+
+    /** Connecté, la page prend la mise en page membre, qui ne pose pas de <h1>. */
+    public function testAConnectedMemberGetsTheMemberLayoutWithOneTitle(): void
+    {
+        $this->publishLegalNotice();
+        $entityManager = static::getContainer()->get(EntityManagerInterface::class);
+        $user = (new User())
+            ->setEmail('membre@example.com')
+            ->setPassword('not-checked-by-loginUser')
+            ->setFirstname('Test')
+            ->setIsVerified(true);
+        $entityManager->persist($user);
+        $entityManager->flush();
+        $this->client->loginUser($user);
+
+        $this->client->request('GET', self::URL);
+
+        $this->assertResponseIsSuccessful();
+        $this->assertSelectorExists('main .app-footer');
+        $this->assertSelectorCount(1, 'h1');
+        $this->assertSelectorTextSame('main h1', 'Mentions légales');
     }
 
     public function testFootersLinkToThePageOnlyOnceItIsPublished(): void

@@ -1,9 +1,10 @@
-{% extends 'user_base.html.twig' %}
+{% extends app.user ? 'user_base.html.twig' : 'base.html.twig' %}
 
 {% block title %}Mentions légales{% endblock %}
 
-{# base.html.twig pose le <h1> (masqué) : le titre visible n'en ajoute pas un
-   second, il est donc ignoré par les lecteurs d'écran. #}
+{# Visiteur : base.html.twig pose le <h1> (masqué) ; le titre visible n'en
+   ajoute pas un second, il est donc ignoré par les lecteurs d'écran.
+   Connecté : user_base.html.twig n'a pas de <h1>, la page pose le sien. #}
 {% block h1 %}Mentions légales{% endblock %}
 
 {# Le texte est rédigé par l'exploitant dans le back-office, en Markdown.
@@ -12,7 +13,11 @@
 <div class="container my-5">
     <div class="row justify-content-center">
         <div class="col-lg-9">
-            <p class="h1 mb-4" aria-hidden="true">Mentions légales</p>
+            {% if app.user %}
+                <h1 class="mb-4">Mentions légales</h1>
+            {% else %}
+                <p class="h1 mb-4" aria-hidden="true">Mentions légales</p>
+            {% endif %}
 
             <div class="card shadow-sm mb-3">
                 <div class="card-body p-4 legal-notice">
