@@ -1,6 +1,14 @@
 {{ form_start(form) }}
     {{ form_row(form.name) }}
     {{ form_row(form.description) }}
+
+    {# Fiche d'identité : facultative, pré-remplie par la recherche SIREN/SIRET. #}
+    <fieldset class="border-top pt-3 mt-4 mb-4">
+        <legend class="h6 fw-semibold mb-1">Identité administrative <span class="fw-normal text-body-secondary">(facultatif)</span></legend>
+        <p class="small text-body-secondary mb-3">Ces informations pourront figurer sur vos documents. Vous pourrez les compléter plus tard.</p>
+        {{ include('member/organization/_identity_fields.html.twig') }}
+    </fieldset>
+
     {{ form_row(form.picture) }}
     <button class="btn btn-primary">{{ button_label|default('Enregistrer') }}</button>
 {{ form_end(form) }}

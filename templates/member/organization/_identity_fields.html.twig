@@ -1,0 +1,50 @@
+{#
+    Fiche d'identité d'une organisation : recherche SIREN/SIRET et champs
+    pré-remplis. Sans form_start ni form_end : ce partiel est inclus dans
+    _form.html.twig (création) et dans le <form> d'edit.html.twig
+    (modification), qui ont chacun leur mise en page.
+
+    La zone de recherche n'a pas d'attribut name : elle n'est jamais envoyée
+    avec le formulaire. Le bouton est de type « button » : il ne soumet rien.
+
+    Contrôleur Stimulus siren-lookup (assets/controllers/siren_lookup_controller.js).
+    La zone de recherche est cachée (hidden) tant qu'il ne l'a pas affichée :
+    sans JavaScript, il ne reste que les champs, saisissables à la main.
+#}
+<div data-controller="siren-lookup"
+     data-siren-lookup-url-value="{{ path('app_member_company_lookup') }}"
+     data-siren-lookup-field-prefix-value="{{ form.vars.id }}_"
+     data-action="input->siren-lookup#identityEdited">
+
+    <div class="mb-4" hidden data-siren-lookup-target="searchZone">
+        <label for="company-lookup-query" class="form-label">Rechercher par SIREN ou SIRET</label>
+        <div class="input-group" style="max-width: 420px;">
+            {# Entrée lance la recherche au lieu d'envoyer tout le formulaire. #}
+            <input type="text" id="company-lookup-query" class="form-control"
+                   inputmode="numeric" autocomplete="off"
+                   aria-describedby="company-lookup-help"
+                   data-siren-lookup-target="query"
+                   data-action="keydown.enter->siren-lookup#search:prevent">
+            <button type="button" class="btn btn-outline-primary"
+                    data-siren-lookup-target="button"
+                    data-action="siren-lookup#search">Rechercher</button>
+        </div>
+        <div id="company-lookup-help" class="form-text">
+            Saisissez le SIREN (9 chiffres) pour récupérer l'adresse du siège social, ou le SIRET (14 chiffres) d'un établissement pour récupérer l'adresse de cet établissement.
+        </div>
+        {# Résultat de la recherche (origine de l'adresse, avertissements) : rempli par le JavaScript. #}
+        <div class="mt-2" aria-live="polite" data-siren-lookup-target="status"></div>
+    </div>
+
+    <div class="row g-3">
+        <div class="col-sm-6">{{ form_row(form.siren) }}</div>
+        <div class="col-sm-6">{{ form_row(form.siret) }}</div>
+        <div class="col-sm-6">{{ form_row(form.rna) }}</div>
+        <div class="col-sm-6">{{ form_row(form.acronym) }}</div>
+        <div class="col-12">{{ form_row(form.address) }}</div>
+        <div class="col-12">{{ form_row(form.addressComplement) }}</div>
+        <div class="col-sm-4">{{ form_row(form.postalCode) }}</div>
+        <div class="col-sm-8">{{ form_row(form.city) }}</div>
+    </div>
+    {{ form_widget(form.legalCategoryCode) }}
+</div>

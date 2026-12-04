@@ -9,6 +9,11 @@ use Doctrine\Common\Collections\Collection;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 use App\Entity\Trait\TraceableTrait;
+use App\Validator\Siren;
+use App\Validator\SirenSiretFormat;
+use App\Validator\Siret;
+use Symfony\Component\Validator\Constraints as Assert;
+use Symfony\Component\Validator\Context\ExecutionContextInterface;
 
 #[ORM\Entity(repositoryClass: OrganizationRepository::class)]
 class Organization
@@ -28,6 +33,60 @@ class Organization
 
     #[ORM\Column(type: Types::TEXT, nullable: true)]
     private ?string $description = null;
+
+    // Fiche d'identité : tout est facultatif. Les valeurs peuvent venir de
+    // l'API Recherche d'entreprises, mais ce sont des copies modifiables :
+    // l'API n'est jamais rappelée à l'affichage.
+
+    /** Pas d'unicité : deux organisations peuvent déclarer le même numéro. */
+    #[ORM\Column(length: 9, nullable: true)]
+    #[Siren]
+    private ?string $siren = null;
+
+    /**
+     * Vide : l'adresse enregistrée est celle du siège. Renseigné : c'est
+     * celle de cet établissement, qui n'est pas forcément le siège.
+     */
+    #[ORM\Column(length: 14, nullable: true)]
+    #[Siret]
+    private ?string $siret = null;
+
+    /** Répertoire national des associations : W suivi de 9 caractères. */
+    #[ORM\Column(length: 10, nullable: true)]
+    #[Assert\Regex(
+        pattern: '/^W[0-9A-Z]{9}$/',
+        message: 'Ce numéro RNA n\'est pas valide : il commence par W, suivi de 9 chiffres ou lettres (par exemple W751234567).',
+    )]
+    private ?string $rna = null;
+
+    #[ORM\Column(length: 100, nullable: true)]
+    #[Assert\Length(max: 100, maxMessage: 'Le sigle ne doit pas dépasser {{ limit }} caractères.')]
+    private ?string $acronym = null;
+
+    /** Numéro et voie, sur une ligne. */
+    #[ORM\Column(length: 255, nullable: true)]
+    #[Assert\Length(max: 255, maxMessage: 'L\'adresse ne doit pas dépasser {{ limit }} caractères.')]
+    private ?string $address = null;
+
+    /** Bâtiment, boîte postale, lieu-dit… */
+    #[ORM\Column(length: 255, nullable: true)]
+    #[Assert\Length(max: 255, maxMessage: 'Le complément d\'adresse ne doit pas dépasser {{ limit }} caractères.')]
+    private ?string $addressComplement = null;
+
+    #[ORM\Column(length: 10, nullable: true)]
+    #[Assert\Length(max: 10, maxMessage: 'Le code postal ne doit pas dépasser {{ limit }} caractères.')]
+    private ?string $postalCode = null;
+
+    #[ORM\Column(length: 100, nullable: true)]
+    #[Assert\Length(max: 100, maxMessage: 'La ville ne doit pas dépasser {{ limit }} caractères.')]
+    private ?string $city = null;
+
+    /**
+     * Catégorie juridique de l'Insee, sur 4 chiffres (9220 : association
+     * déclarée). Pas de champ de saisie : seule l'API la renseigne.
+     */
+    #[ORM\Column(length: 4, nullable: true)]
+    private ?string $legalCategoryCode = null;
 
     /**
      * @var Collection<int, Budget>
@@ -222,6 +281,144 @@ class Organization
         }
 
         return $this;
+    }
+
+    public function getSiren(): ?string
+    {
+        return $this->siren;
+    }
+
+    public function setSiren(?string $siren): static
+    {
+        $this->siren = $siren;
+
+        return $this;
+    }
+
+    public function getSiret(): ?string
+    {
+        return $this->siret;
+    }
+
+    public function setSiret(?string $siret): static
+    {
+        $this->siret = $siret;
+
+        return $this;
+    }
+
+    public function getRna(): ?string
+    {
+        return $this->rna;
+    }
+
+    public function setRna(?string $rna): static
+    {
+        $this->rna = $rna;
+
+        return $this;
+    }
+
+    public function getAcronym(): ?string
+    {
+        return $this->acronym;
+    }
+
+    public function setAcronym(?string $acronym): static
+    {
+        $this->acronym = $acronym;
+
+        return $this;
+    }
+
+    public function getAddress(): ?string
+    {
+        return $this->address;
+    }
+
+    public function setAddress(?string $address): static
+    {
+        $this->address = $address;
+
+        return $this;
+    }
+
+    public function getAddressComplement(): ?string
+    {
+        return $this->addressComplement;
+    }
+
+    public function setAddressComplement(?string $addressComplement): static
+    {
+        $this->addressComplement = $addressComplement;
+
+        return $this;
+    }
+
+    public function getPostalCode(): ?string
+    {
+        return $this->postalCode;
+    }
+
+    public function setPostalCode(?string $postalCode): static
+    {
+        $this->postalCode = $postalCode;
+
+        return $this;
+    }
+
+    public function getCity(): ?string
+    {
+        return $this->city;
+    }
+
+    public function setCity(?string $city): static
+    {
+        $this->city = $city;
+
+        return $this;
+    }
+
+    public function getLegalCategoryCode(): ?string
+    {
+        return $this->legalCategoryCode;
+    }
+
+    public function setLegalCategoryCode(?string $legalCategoryCode): static
+    {
+        $this->legalCategoryCode = $legalCategoryCode;
+
+        return $this;
+    }
+
+    /**
+     * Un SIRET, c'est le SIREN suivi du numéro de l'établissement : ses
+     * 9 premiers chiffres doivent être le SIREN de l'organisation. La règle
+     * porte sur deux propriétés, d'où un Callback plutôt qu'une contrainte
+     * posée sur l'une d'elles.
+     */
+    #[Assert\Callback]
+    public function validateSiretMatchesSiren(ExecutionContextInterface $context): void
+    {
+        // Un SIRET vide ou mal formé : rien à comparer, et la contrainte
+        // Siret a déjà signalé la mauvaise forme.
+        if (null === $this->siret || '' === $this->siret || !SirenSiretFormat::isValidSiret($this->siret)) {
+            return;
+        }
+
+        if (null === $this->siren || '' === $this->siren) {
+            $context->buildViolation('Saisissez aussi le SIREN : ce sont les 9 premiers chiffres du SIRET.')
+                ->atPath('siret')
+                ->addViolation();
+
+            return;
+        }
+
+        if (!str_starts_with($this->siret, $this->siren)) {
+            $context->buildViolation('Ce SIRET ne correspond pas au SIREN saisi : ses 9 premiers chiffres doivent être le SIREN.')
+                ->atPath('siret')
+                ->addViolation();
+        }
     }
 
     public function getSlug(): ?string

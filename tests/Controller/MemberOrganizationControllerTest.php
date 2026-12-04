@@ -12,6 +12,8 @@ use App\Enum\OrganizationRole;
 use App\Enum\ReallocationInstance;
 use App\Model\RevenueProtectionResult;
 use Doctrine\ORM\EntityManagerInterface;
+use PHPUnit\Framework\Attributes\DataProvider;
+use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
 final class MemberOrganizationControllerTest extends WebTestCase
@@ -279,5 +281,208 @@ final class MemberOrganizationControllerTest extends WebTestCase
         $this->assertSelectorExists('a[href="/budget/new/' . $organization->getId() . '"]');
         $this->assertSelectorExists('a[href="/' . $organization->getSlug() . '/invite"]');
         $this->assertSelectorExists('a[href="/' . $organization->getSlug() . '/edit"]');
+    }
+
+    // ------------------------------------------------------------------
+    // Identité administrative : enregistrement depuis les deux formulaires
+    // ------------------------------------------------------------------
+
+    /**
+     * Les numéros sont saisis comme on les recopie d'un document : espaces
+     * insécables (U+202F, l'espace fine des traitements de texte), points,
+     * RNA en minuscules. Ils sont enregistrés sous leur forme normalisée.
+     */
+    public function testCreatingAnOrganizationSavesItsNormalizedIdentity(): void
+    {
+        $client = static::createClient();
+        $this->logInNewUser($client, 'createur-identite@example.com');
+
+        $crawler = $client->request('GET', '/organisation/new');
+        $form = $crawler->selectButton('Enregistrer')->form([
+            'organization[name]' => 'Association identité création',
+            'organization[siren]' => "552\u{202F}032\u{202F}534",
+            'organization[siret]' => '552.032.534.00703',
+            'organization[rna]' => 'w751-234-567',
+            'organization[acronym]' => 'AIC',
+            'organization[address]' => '17 BD HAUSSMANN',
+            'organization[addressComplement]' => 'Bâtiment B',
+            'organization[postalCode]' => '75009',
+            'organization[city]' => 'PARIS',
+            'organization[legalCategoryCode]' => '5599',
+        ]);
+        $client->submit($form);
+
+        $this->assertResponseRedirects('/dashboard');
+        $this->assertSame([
+            'siren' => '552032534',
+            'siret' => '55203253400703',
+            'rna' => 'W751234567',
+            'acronym' => 'AIC',
+            'address' => '17 BD HAUSSMANN',
+            'addressComplement' => 'Bâtiment B',
+            'postalCode' => '75009',
+            'city' => 'PARIS',
+            'legalCategoryCode' => '5599',
+        ], $this->identityOf($this->reloadOrganization('Association identité création')));
+    }
+
+    /**
+     * Rien n'est obligatoire : une organisation peut être créée sans aucune
+     * fiche d'identité, et les champs laissés vides sont enregistrés à null
+     * (pas en chaîne vide).
+     */
+    public function testAnOrganizationWithoutIdentityIsAccepted(): void
+    {
+        $client = static::createClient();
+        $this->logInNewUser($client, 'createur-sans-siren@example.com');
+
+        $crawler = $client->request('GET', '/organisation/new');
+        $client->submit($crawler->selectButton('Enregistrer')->form([
+            'organization[name]' => 'Association sans SIREN',
+        ]));
+
+        $this->assertResponseRedirects('/dashboard');
+        $this->assertSame(
+            array_fill_keys(array_keys($this->identityOf(new Organization())), null),
+            $this->identityOf($this->reloadOrganization('Association sans SIREN')),
+        );
+    }
+
+    /**
+     * Modification : le SIREN change, et le SIRET est vidé, ce qui signifie
+     * « l'adresse est celle du siège ». Il doit devenir null.
+     */
+    public function testEditingAnOrganizationUpdatesItsIdentity(): void
+    {
+        $client = static::createClient();
+        $organization = $this->organizationAdministeredBy($client, 'org-identite-modif', 'admin-identite-modif@example.com');
+
+        $crawler = $client->request('GET', '/org-identite-modif/edit');
+        $client->submit($crawler->selectButton('Mettre à jour l\'organisation')->form([
+            'organization[siren]' => '479 417 222',
+            'organization[siret]' => '',
+            'organization[city]' => 'LYON',
+        ]));
+
+        $this->assertResponseRedirects('/dashboard');
+        $identity = $this->identityOf($this->reloadOrganization($organization->getName()));
+        $this->assertSame('479417222', $identity['siren']);
+        $this->assertNull($identity['siret']);
+        $this->assertSame('LYON', $identity['city']);
+        // Un champ que l'on n'a pas touché garde sa valeur.
+        $this->assertSame('W751234567', $identity['rna']);
+    }
+
+    /**
+     * Une saisie invalide : le formulaire est réaffiché (422), le message
+     * apparaît sous le bon champ, et rien n'est enregistré.
+     *
+     * @param array<string, string> $values
+     */
+    #[DataProvider('invalidIdentityProvider')]
+    public function testAnInvalidIdentityIsRefusedWithItsMessage(array $values, string $field, string $message): void
+    {
+        $client = static::createClient();
+        $organization = $this->organizationAdministeredBy($client, 'org-identite-invalide', 'admin-identite-invalide@example.com');
+
+        $crawler = $client->request('GET', '/org-identite-invalide/edit');
+        $fields = [];
+        foreach ($values as $name => $value) {
+            $fields['organization[' . $name . ']'] = $value;
+        }
+        $client->submit($crawler->selectButton('Mettre à jour l\'organisation')->form($fields));
+
+        $this->assertResponseStatusCodeSame(422);
+        $this->assertSelectorExists('#organization_' . $field . '.is-invalid');
+        $this->assertAnySelectorTextContains('.invalid-feedback', $message);
+
+        // La base n'a pas bougé.
+        $this->assertSame('552032534', $this->identityOf($this->reloadOrganization($organization->getName()))['siren']);
+    }
+
+    public static function invalidIdentityProvider(): iterable
+    {
+        yield 'SIREN avec une faute de frappe' => [
+            ['siren' => '552 032 535'], 'siren', 'Ce numéro SIREN n\'est pas valide',
+        ];
+        // Le formulaire ne retire que les séparateurs : la lettre reste, et
+        // la validation la signale au lieu de l'effacer en silence.
+        yield 'SIREN avec une lettre' => [
+            ['siren' => '55203253A'], 'siren', 'Ce numéro SIREN n\'est pas valide',
+        ];
+        yield 'SIRET d\'une autre entreprise' => [
+            ['siret' => '47941722200029'], 'siret', 'Ce SIRET ne correspond pas au SIREN saisi',
+        ];
+        yield 'RNA mal formé' => [
+            ['rna' => 'W12'], 'rna', 'Ce numéro RNA n\'est pas valide',
+        ];
+    }
+
+    /** Un utilisateur connecté, sans organisation. */
+    private function logInNewUser(KernelBrowser $client, string $email): User
+    {
+        $em = static::getContainer()->get(EntityManagerInterface::class);
+
+        $user = new User();
+        $user->setEmail($email);
+        $user->setPassword('not-checked-by-loginUser');
+        $user->setFirstname('Test');
+        $em->persist($user);
+        $em->flush();
+
+        $client->loginUser($user);
+
+        return $user;
+    }
+
+    /** Une organisation avec une fiche d'identité complète, et son administrateur connecté. */
+    private function organizationAdministeredBy(KernelBrowser $client, string $slug, string $email): Organization
+    {
+        $em = static::getContainer()->get(EntityManagerInterface::class);
+
+        $organization = (new Organization())
+            ->setName('Organisation ' . $slug)
+            ->setSlug($slug)
+            ->setIsActive(true)
+            ->setSiren('552032534')
+            ->setSiret('55203253400703')
+            ->setRna('W751234567')
+            ->setCity('PARIS');
+        $admin = $this->logInNewUser($client, $email);
+        $organization->addUser($admin, OrganizationRole::ADMIN);
+        $em->persist($organization);
+        $em->flush();
+
+        return $organization;
+    }
+
+    /**
+     * Relit l'organisation en base, et non dans la mémoire de Doctrine : on
+     * vérifie ce qui a vraiment été enregistré.
+     */
+    private function reloadOrganization(string $name): Organization
+    {
+        $em = static::getContainer()->get(EntityManagerInterface::class);
+        $em->clear();
+        $organization = $em->getRepository(Organization::class)->findOneBy(['name' => $name]);
+        $this->assertNotNull($organization, "Organisation « $name » introuvable");
+
+        return $organization;
+    }
+
+    /** @return array<string, ?string> */
+    private function identityOf(Organization $organization): array
+    {
+        return [
+            'siren' => $organization->getSiren(),
+            'siret' => $organization->getSiret(),
+            'rna' => $organization->getRna(),
+            'acronym' => $organization->getAcronym(),
+            'address' => $organization->getAddress(),
+            'addressComplement' => $organization->getAddressComplement(),
+            'postalCode' => $organization->getPostalCode(),
+            'city' => $organization->getCity(),
+            'legalCategoryCode' => $organization->getLegalCategoryCode(),
+        ];
     }
 }

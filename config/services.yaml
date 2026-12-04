@@ -55,3 +55,9 @@ when@test:
         # transaction, il doit donc passer avant celle que DAMA ouvre.
         Doctrine\DBAL\Driver\AbstractSQLiteDriver\Middleware\EnableForeignKeys:
             tags: [{ name: doctrine.middleware, priority: 200 }]
+
+        # Jamais de réseau dans les tests : la recherche SIREN/SIRET répond
+        # depuis un petit annuaire fixe. Le service est déclaré à la main,
+        # car seul src/ est chargé automatiquement.
+        App\Tests\Double\FakeCompanyLookup: ~
+        App\Service\CompanyLookup\CompanyLookupInterface: '@App\Tests\Double\FakeCompanyLookup'

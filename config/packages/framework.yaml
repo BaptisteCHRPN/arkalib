@@ -8,6 +8,21 @@ framework:
     #esi: true
     #fragments: true
 
+    http_client:
+        scoped_clients:
+            # API publique Recherche d'entreprises (data.gouv.fr), sans clé ni
+            # compte : rien à configurer pour une instance auto-hébergée.
+            # Injecté avec #[Target('recherche_entreprises.client')].
+            recherche_entreprises.client:
+                base_uri: 'https://recherche-entreprises.api.gouv.fr'
+                headers:
+                    Accept: 'application/json'
+                    User-Agent: 'Arkalib'
+                # Secondes sans recevoir le moindre octet avant d'abandonner.
+                timeout: 3
+                # Durée totale maximale de l'échange, quoi qu'il arrive.
+                max_duration: 5
+
 when@test:
     framework:
         test: true
