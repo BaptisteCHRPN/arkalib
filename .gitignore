@@ -35,3 +35,4 @@ yarn-error.log
 
 # Cache de graphify (outil Claude Code, régénérable)
 /graphify-out/
+/.run/

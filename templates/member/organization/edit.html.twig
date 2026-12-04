@@ -47,6 +47,17 @@
 				</div>
 			</div>
 
+			{# Identité administrative (SIREN, SIRET, RNA, adresse) #}
+			<div class="row mb-4 pb-4 border-bottom">
+				<div class="col-md-4">
+					<h2 class="h5 mb-1">Identité administrative</h2>
+					<p class="small">Facultatif. Saisissez le SIREN ou le SIRET pour pré-remplir l'adresse ; tous les champs restent modifiables.</p>
+				</div>
+				<div class="col-md-8">
+					{{ include('member/organization/_identity_fields.html.twig') }}
+				</div>
+			</div>
+
 			{# Logo input #}
 			<div class="row mb-4 pb-4 border-bottom">
 				<div class="col-md-4">
