@@ -22,6 +22,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Symfony\Component\String\Slugger\SluggerInterface;
+use App\Service\AmountParser;
 use App\Service\BudgetBalanceCalculator;
 
 
@@ -190,7 +191,13 @@ final class MemberBudgetController extends AbstractController
         // pour donner le disponible, du même montant au prévu et au réel.
         $planned = $budgetBalanceCalculator->plannedBalanceOf($budget);
 
+        // Null tant que le solde de départ n'est pas renseigné.
+        $treasury = BudgetBalanceCalculator::theoreticalTreasury($budget, $balance);
+
         return $this->render('member/budget/actual_budget.html.twig', [
+            'theoreticalTreasury' => null === $treasury ? null : $treasury / 100,
+            // Un budget clôturé est en lecture seule, solde de départ compris.
+            'canEditOpeningBalance' => !$budget->isClosed() && $this->isGranted(OrganizationVoter::CONTRIBUTE, $organization),
             'reallocationRows' => $reallocationService->rowsFor($budget),
             'reallocatedNet' => ($balance->reallocatedIn - $balance->reallocatedOut) / 100,
             'plannedAvailable' => $planned->available() / 100,
@@ -275,6 +282,51 @@ final class MemberBudgetController extends AbstractController
             'organizationSlug' => $organization->getSlug(),
             'budgetSlug' => $budget->getSlug(),
         ], Response::HTTP_SEE_OTHER);
+    }
+
+    /**
+     * Le solde de départ saisi depuis la carte « Trésorerie » de la page
+     * Prévu vs Réel : seul endroit où il se modifie après la création.
+     */
+    #[IsGranted('ROLE_USER')]
+    #[Route('/budget/{organizationSlug}/{budgetSlug}/solde-depart', name: 'app_member_budget_opening_balance', methods: ['POST'])]
+    public function openingBalance(
+        Request $request,
+        EntityManagerInterface $entityManager,
+        #[MapEntity(mapping: ['organizationSlug' => 'slug'])] Organization $organization,
+        #[MapEntity(mapping: ['budgetSlug' => 'slug'])] Budget $budget,
+    ): Response {
+        $this->denyAccessUnlessGranted(OrganizationVoter::CONTRIBUTE, $organization);
+        $this->assertBudgetBelongsToOrganization($budget, $organization);
+
+        $redirect = $this->redirectToRoute('app_membre_actuel_budget_show', [
+            'organizationSlug' => $organization->getSlug(),
+            'budgetSlug' => $budget->getSlug(),
+        ], Response::HTTP_SEE_OTHER);
+
+        if (!$this->isCsrfTokenValid('opening-balance' . $budget->getId(), $request->getPayload()->getString('_token'))) {
+            return $redirect;
+        }
+
+        if ($budget->isClosed()) {
+            $this->addFlash('error', 'Ce budget est clôturé : réouvrez-le pour modifier son solde de départ.');
+
+            return $redirect;
+        }
+
+        $amount = AmountParser::parse($request->getPayload()->getString('opening_balance'));
+
+        if (false === $amount) {
+            $this->addFlash('error', 'Le solde de départ doit être un montant, par exemple 3800,50.');
+
+            return $redirect;
+        }
+
+        $budget->setOpeningBalance($amount);
+        $entityManager->flush();
+        $this->addFlash('success', null === $amount ? 'Le solde de départ a été effacé.' : 'Le solde de départ a été enregistré.');
+
+        return $redirect;
     }
 
     #[IsGranted('ROLE_USER')]

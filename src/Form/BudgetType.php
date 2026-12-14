@@ -7,6 +7,7 @@ use App\Entity\Organization;
 use Symfony\Bridge\Doctrine\Form\Type\EntityType;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\DateType;
+use Symfony\Component\Form\Extension\Core\Type\MoneyType;
 use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 
@@ -36,6 +37,19 @@ class BudgetType extends AbstractType
                 'attr' => [
                     'data-controller' => 'date-paste',
                     'autocomplete' => 'off',
+                ],
+            ])
+            ->add('opening_balance', MoneyType::class, [
+                'label' => 'Solde du compte au début du budget',
+                'currency' => 'EUR',
+                // Chaîne et non float : la colonne est un decimal exact.
+                'input' => 'string',
+                // Facultatif : sans lui, la trésorerie théorique ne s'affiche pas.
+                'required' => false,
+                'help' => 'Le montant inscrit sur votre relevé bancaire à la date de début. Facultatif, modifiable plus tard.',
+                'attr' => [
+                    'data-controller' => 'money-input',
+                    'inputmode' => 'decimal',
                 ],
             ])
 

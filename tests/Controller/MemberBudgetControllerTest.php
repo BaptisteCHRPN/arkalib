@@ -152,6 +152,37 @@ final class MemberBudgetControllerTest extends WebTestCase
     }
 
     /**
+     * Solde de départ 500 € + 1 000 € de dons = 1 500 € sur le compte. Les
+     * 800 € réaffectés au Chauffage n'en sortent pas : aucun argent ne bouge.
+     */
+    public function testRealizedPageShowsTheoreticalTreasuryWithoutReallocations(): void
+    {
+        $client = static::createClient();
+        $scenario = $this->reallocatedIncomeScenario();
+        $scenario['source']->setOpeningBalance('500.00');
+        static::getContainer()->get(EntityManagerInterface::class)->flush();
+        $this->startRequestsAs($client, $scenario['treasurer']);
+
+        $crawler = $client->request('GET', '/budget-realise/asso-protection-recettes/fete-protection');
+
+        $this->assertSame('1 500,00 €', $this->normalized($crawler->filter('[data-treasury-amount]')->text()));
+        $this->assertSelectorNotExists('[data-treasury-missing]');
+    }
+
+    public function testRealizedPageAsksForTheOpeningBalanceWhenMissing(): void
+    {
+        $client = static::createClient();
+        $scenario = $this->reallocatedIncomeScenario();
+        $this->startRequestsAs($client, $scenario['treasurer']);
+
+        $client->request('GET', '/budget-realise/asso-protection-recettes/fete-protection');
+
+        $this->assertSelectorTextContains('[data-treasury-missing]', 'Renseignez le solde du compte au');
+        $this->assertSelectorExists('[data-treasury-missing] [data-opening-balance-form]');
+        $this->assertSelectorNotExists('[data-treasury-amount]');
+    }
+
+    /**
      * La vue prévisionnelle : 1 000 € de dons prévus, 800 € donnés.
      */
     public function testBudgetPageShowsPlannedAvailableWithGivenReallocation(): void
@@ -305,6 +336,64 @@ final class MemberBudgetControllerTest extends WebTestCase
         $client->request('GET', '/budget/new/' . $organization->getId());
 
         $this->assertResponseIsSuccessful();
+    }
+
+    /**
+     * Le solde de départ saisi à la française arrive exact en base.
+     */
+    public function testBudgetCreationSavesTheOpeningBalance(): void
+    {
+        $client = static::createClient();
+        $em = static::getContainer()->get(EntityManagerInterface::class);
+
+        $organization = $this->makeOrganization('Mon orga', 'orga-solde-depart');
+        $treasurer = $this->makeUser('tresorier-solde-depart@example.com');
+        $organization->addUser($treasurer, OrganizationRole::TREASURER);
+        $em->persist($organization);
+        $em->persist($treasurer);
+        $em->flush();
+
+        $client->loginUser($treasurer);
+        $crawler = $client->request('GET', '/budget/new/' . $organization->getId());
+        $client->submit($crawler->selectButton('Créer le budget')->form([
+            'budget[name]' => 'Exercice 2027',
+            'budget[start_date]' => '01/01/2027',
+            'budget[end_date]' => '31/12/2027',
+            'budget[opening_balance]' => '3800,50',
+        ]));
+
+        $this->assertResponseRedirects('/orga-solde-depart/budgets', 303);
+        $saved = static::getContainer()->get(EntityManagerInterface::class)
+            ->getRepository(Budget::class)
+            ->findOneBy(['name' => 'Exercice 2027']);
+        $this->assertSame('3800.50', $saved->getOpeningBalance());
+    }
+
+    public function testBudgetCreationWithoutOpeningBalanceLeavesItEmpty(): void
+    {
+        $client = static::createClient();
+        $em = static::getContainer()->get(EntityManagerInterface::class);
+
+        $organization = $this->makeOrganization('Mon orga', 'orga-sans-solde');
+        $treasurer = $this->makeUser('tresorier-sans-solde@example.com');
+        $organization->addUser($treasurer, OrganizationRole::TREASURER);
+        $em->persist($organization);
+        $em->persist($treasurer);
+        $em->flush();
+
+        $client->loginUser($treasurer);
+        $crawler = $client->request('GET', '/budget/new/' . $organization->getId());
+        $client->submit($crawler->selectButton('Créer le budget')->form([
+            'budget[name]' => 'Exercice 2028',
+            'budget[start_date]' => '01/01/2028',
+            'budget[end_date]' => '31/12/2028',
+        ]));
+
+        $this->assertResponseStatusCodeSame(303);
+        $saved = static::getContainer()->get(EntityManagerInterface::class)
+            ->getRepository(Budget::class)
+            ->findOneBy(['name' => 'Exercice 2028']);
+        $this->assertNull($saved->getOpeningBalance());
     }
 
     public function testAReaderCannotOpenTheBudgetCreationForm(): void

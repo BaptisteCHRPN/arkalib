@@ -55,6 +55,19 @@ class Budget
     #[ORM\OneToMany(targetEntity: Category::class, mappedBy: 'budget', orphanRemoval: true, cascade: ['remove'])]
     private Collection $categories;
 
+    /**
+     * Argent sur le compte au début du budget, saisi par le trésorier.
+     *
+     * Null tant qu'il n'est pas renseigné (les budgets créés avant cette
+     * colonne) : « pas saisi » n'est pas « zéro ». Peut être négatif, en cas
+     * de découvert. Seulement informatif : il n'entre pas dans le disponible.
+     *
+     * Decimal et non float, comme les réaffectations : Doctrine le rend en
+     * string pour garder la valeur exacte.
+     */
+    #[ORM\Column(type: Types::DECIMAL, precision: 12, scale: 2, nullable: true)]
+    private ?string $opening_balance = null;
+
 
     public function __construct()
     {
@@ -178,6 +191,18 @@ class Budget
     public function setIsClosed(bool $is_closed): static
     {
         $this->is_closed = $is_closed;
+
+        return $this;
+    }
+
+    public function getOpeningBalance(): ?string
+    {
+        return $this->opening_balance;
+    }
+
+    public function setOpeningBalance(?string $opening_balance): static
+    {
+        $this->opening_balance = $opening_balance;
 
         return $this;
     }

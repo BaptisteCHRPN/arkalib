@@ -54,6 +54,29 @@ final class BudgetBalanceCalculator
     }
 
     /**
+     * Ce qui devrait être sur le compte aujourd'hui, en centimes :
+     * solde de départ + encaissements − décaissements.
+     *
+     * Sans les réaffectations : décidées entre budgets, elles ne font bouger
+     * aucun argent sur le compte bancaire. Le trésorier compare ce montant à
+     * son relevé ; un écart signale une transaction oubliée ou en trop.
+     *
+     * Null si le solde de départ n'est pas renseigné : on ne peut rien en dire.
+     *
+     * @param BudgetBalance $realized le résultat de balanceOf() pour ce budget
+     */
+    public static function theoreticalTreasury(Budget $budget, BudgetBalance $realized): ?int
+    {
+        $opening = $budget->getOpeningBalance();
+
+        if (null === $opening) {
+            return null;
+        }
+
+        return self::toCents($opening) + $realized->realizedBalance();
+    }
+
+    /**
      * @return array{int, int} réaffectations reçues, puis données, en centimes
      */
     private function reallocationsOf(Budget $budget): array
